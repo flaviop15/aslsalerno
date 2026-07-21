@@ -1,0 +1,28 @@
+# Virtualenv (rebuilt inside the image)
+.venv
+
+# Secrets and local config — provided as env vars in AWS instead
+.env
+.env.*
+
+# Local SQLite leftovers (the app now uses PostgreSQL / Aurora)
+db/*.db
+
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Version control and editor noise
+.git
+.gitignore
+.vscode/
+.idea/
+
+# Docs and container files not needed at runtime
+deploy.md
+Dockerfile
+.dockerignore

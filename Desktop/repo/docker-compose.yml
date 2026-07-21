@@ -1,0 +1,34 @@
+services:
+  backend:
+    build: ./backend
+    container_name: asl-backend
+    env_file:
+      - backend/.env          # Azure OpenAI vars, etc.
+    environment:
+      # Override: inside the compose network the DB is reachable as `db`, not localhost.
+      DATABASE_URL: postgresql://myuser:mypassword@db:5432/mydb
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    container_name: my-postgres
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: mydb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:              # so backend waits until Postgres accepts connections
+      test: ["CMD-SHELL", "pg_isready -U myuser -d mydb"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pgdata:

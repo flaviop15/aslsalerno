@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASL Salerno - Accedi</title>
+  <link rel="icon" type="image/png" href="/static/logo.png" />
+  <link rel="stylesheet" href="/static/styles/base.css" />
+  <link rel="stylesheet" href="/static/styles/login.css" />
+  <script src="/static/scripts/login.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <section class="brand">
+      <img src="/static/logo.png" class="brand-logo" alt="Logo ASL Salerno" />
+      <h1>ASL Salerno</h1>
+      <p class="tagline">Gestione proattiva televisite</p>
+      <p class="description">
+        Piattaforma per la gestione operativa degli appuntamenti di
+        telemedicina e la riduzione dei no-show.
+      </p>
+    </section>
+
+    <section class="auth">
+      <form class="auth-card" id="login-form" method="post" action="/login">
+        <h2>Accedi</h2>
+        <p class="subtitle">Inserisci le tue credenziali per accedere alla piattaforma</p>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="operatore1@aslsalerno.it" required />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="••••••••" required />
+        </div>
+
+        <p class="auth-error" id="login-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn" id="login-btn" disabled>Accedi</button>
+
+        <p class="footnote">Demo</p>
+      </form>
+    </section>
+  </div>
+</body>
+</html>

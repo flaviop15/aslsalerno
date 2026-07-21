@@ -1,0 +1,140 @@
+/* Upload page. Shared tokens and resets live in base.css. */
+.upload-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  background: linear-gradient(150deg, #0b1622 0%, #0d2b30 55%, #0e3b3a 100%);
+}
+
+.upload-card {
+  width: 100%;
+  max-width: 480px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 40px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  animation: slideUp 2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.logo {
+  height: 64px;
+  width: auto;
+  border-radius: 8px;
+  display: block;
+  margin: 0 auto 24px;
+}
+
+.upload-card h1 {
+  font-size: 26px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.upload-card .subtitle {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 24px;
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.dropzone:hover,
+.dropzone.dragover {
+  border-color: var(--teal);
+  background: rgba(15, 157, 143, 0.05);
+}
+
+.dropzone-icon {
+  font-size: 28px;
+  color: var(--teal);
+}
+
+.dropzone-text {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.dropzone-text strong {
+  color: var(--teal);
+}
+
+.dropzone-hint {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.file-name {
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.btn {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--teal);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-top: 24px;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--teal-dark);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.status {
+  margin-top: 18px;
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+.status.success {
+  color: #065f46;
+  background: #d1fae5;
+}
+
+.status.error {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.status.loading {
+  color: var(--muted);
+  background: #f1f5f9;
+}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASL Salerno - Gestione Utenti</title>
+  <link rel="icon" type="image/png" href="/static/logo.png" />
+  <link rel="stylesheet" href="/static/styles/base.css" />
+  <link rel="stylesheet" href="/static/styles/admin.css" />
+</head>
+<body>
+  <header class="app__header">
+    <div class="app__header-inner">
+      <div class="app__brand">
+        <a class="back-btn" href="/navigation" aria-label="Torna agli appuntamenti">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        <img src="/static/logo.png" class="app__logo" alt="Logo" />
+        <div class="app__brand-text">
+          <h1>ASL Salerno</h1>
+          <p>Gestione Utenti</p>
+        </div>
+        <span class="nav-user">{{ user }}</span>
+        <a class="nav-link nav-link--logout" href="/logout">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M16 17l5-5-5-5M21 12H9M13 5H5a2 2 0 00-2 2v10a2 2 0 002 2h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Esci
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="admin-page">
+
+    <!-- Create user form -->
+    <section class="admin-card">
+      <h2 class="admin-card__title">Nuovo utente</h2>
+      <form id="create-form" class="create-form" novalidate>
+        <div class="form-row">
+          <div class="field">
+            <label for="new-name">Nome completo</label>
+            <input type="text" id="new-name" placeholder="Mario Rossi" required />
+          </div>
+          <div class="field">
+            <label for="new-email">Email</label>
+            <input type="email" id="new-email" placeholder="mario.rossi@aslsalerno.it" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="new-password">Password</label>
+            <input type="password" id="new-password" placeholder="••••••••" required minlength="8" />
+          </div>
+          <div class="field">
+            <label for="new-role">Ruolo</label>
+            <select id="new-role">
+              <option value="operatore">Operatore</option>
+              <option value="admin">Amministratore</option>
+            </select>
+          </div>
+        </div>
+        <p class="form-error" id="create-error" hidden></p>
+        <button type="submit" class="btn" id="create-btn">Crea utente</button>
+      </form>
+    </section>
+
+    <!-- Users table -->
+    <section class="admin-card">
+      <h2 class="admin-card__title">Utenti registrati</h2>
+      <p class="admin-loading" id="users-loading">Caricamento…</p>
+      <div class="table-wrap" id="users-table-wrap" hidden>
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Email</th>
+              <th>Ruolo</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="/static/scripts/admin.js"></script>
+</body>
+</html>

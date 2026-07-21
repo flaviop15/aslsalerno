@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASL Salerno - Appuntamenti</title>
+  <link rel="icon" type="image/png" href="/static/logo.png" />
+  <link rel="stylesheet" href="/static/styles/base.css?v=2" />
+  <link rel="stylesheet" href="/static/styles/navigation.css?v=2" />
+</head>
+<body>
+  <header class="app__header">
+    <div class="app__header-inner">
+      <div class="app__brand">
+        <img src="/static/logo.png" class="app__logo" alt="Logo" />
+        <div class="app__brand-text">
+          <h1>ASL Salerno</h1>
+          <p>Televisite</p>
+        </div>
+      </div>
+
+      <div class="nav-links">
+        <a class="nav-link" href="/dashboard">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M4 19V10M10 19V5M16 19v-7M4 19h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Dashboard
+        </a>
+        <a class="nav-link" href="/upload">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M12 16V4M7 9l5-5 5 5M5 20h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Carica
+        </a>
+        {% if is_admin %}
+        <a class="nav-link" href="/admin/users">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Utenti
+        </a>
+        {% endif %}
+        <button type="button" class="nav-user nav-user--btn" id="change-pwd-trigger" title="Cambia password">
+          {{ user }}
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true" style="opacity:.5;flex-shrink:0">
+            <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <a class="nav-link nav-link--logout" href="/logout">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M16 17l5-5-5-5M21 12H9M13 5H5a2 2 0 00-2 2v10a2 2 0 002 2h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Esci
+        </a>
+      </div>
+
+      <div class="app__stats">
+        <div class="stat">
+          <span class="stat__value" id="total-count">0</span>
+          <span class="stat__label" id="stat-total-label">Appuntamenti</span>
+        </div>
+        <div class="stat stat--warn" id="stat2-card">
+          <span class="stat__value" id="stat2-value">0</span>
+          <span class="stat__label" id="stat2-label">Da contattare</span>
+        </div>
+        <div class="stat stat--ok" id="stat3-card">
+          <span class="stat__value" id="stat3-value">0</span>
+          <span class="stat__label" id="stat3-label">Contattati</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app">
+    <main class="app__content">
+      <!-- Tabs -->
+      <div class="tabs" role="tablist">
+        <button class="tab tab--active" id="tab-upcoming" role="tab" aria-selected="true">
+          <span class="tab__icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" stroke-width="2" />
+              <path d="M16 3v4M8 3v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="tab__text">
+            <span class="tab__title">Da erogare</span>
+            <span class="tab__subtitle" id="tab-upcoming-count">Appuntamenti in programma</span>
+          </span>
+        </button>
+        <button class="tab" id="tab-past" role="tab" aria-selected="false">
+          <span class="tab__icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+              <path d="M8.5 12.5l2.2 2.2L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="tab__text">
+            <span class="tab__title">Erogati</span>
+            <span class="tab__subtitle" id="tab-past-count">Storico appuntamenti</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="app__toolbar">
+        <span class="app__count" id="visible-count"></span>
+        <div class="app__toolbar-actions">
+          <button type="button" class="reset-btn" id="reset-btn">↺ Reset filtri</button>
+        </div>
+      </div>
+
+      <!-- Agenda hierarchy filters: Ospedale → Sezione → Sottosezione Clinica, each with its own show/no-show -->
+      <div class="filter-bar" id="filter-bar">
+        <div class="filter-row">
+          <select id="ospedale-filter" class="filter-select">
+            <option value="">Tutti gli ospedali</option>
+          </select>
+          <select id="shown-filter-1" class="filter-select filter-select--shown" disabled>
+            <option value="">Show / No show</option>
+            <option value="shown">Show</option>
+            <option value="no_show">No show</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <select id="sezione-filter" class="filter-select">
+            <option value="">Tutte le sezioni</option>
+          </select>
+          <select id="shown-filter-2" class="filter-select filter-select--shown" disabled>
+            <option value="">Show / No show</option>
+            <option value="shown">Show</option>
+            <option value="no_show">No show</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <select id="sottosezione-filter" class="filter-select">
+            <option value="">Tutte le sottosezioni</option>
+          </select>
+          <select id="shown-filter-3" class="filter-select filter-select--shown" disabled>
+            <option value="">Show / No show</option>
+            <option value="shown">Show</option>
+            <option value="no_show">No show</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- No-show threshold (upcoming tab only) -->
+      <div class="app__threshold" id="threshold-bar">
+        <label for="threshold" class="app__threshold-label">
+          Soglia no-show: <strong id="threshold-value">40%</strong>
+        </label>
+        <input
+          id="threshold"
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          value="40"
+          class="app__threshold-slider"
+        />
+        <span class="app__threshold-count" id="threshold-count"></span>
+      </div>
+
+      <!-- Standard search -->
+      <div class="search-box" id="standard-search">
+        <svg class="search-box__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+          <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          class="app__search"
+          id="search-input"
+          placeholder="Cerca per prestazione…"
+        />
+      </div>
+
+      <!-- Smart search -->
+      <div class="chat-composer" id="smart-search">
+        <span class="chat-composer__spark" aria-hidden="true">✨</span>
+        <textarea
+          class="chat-composer__input"
+          id="smart-input"
+          placeholder="Fai una domanda sui pazienti"
+          rows="2"
+        ></textarea>
+        <button type="button" class="chat-composer__send" id="smart-send" aria-label="Chiedi">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="app__search-hint" id="search-hint"></p>
+      <p class="app__state" id="state-message">Caricamento appuntamenti…</p>
+
+      <div class="appointments-table-wrapper" id="table-wrapper" hidden>
+        <table class="appointments-table">
+          <thead><tr id="table-head"></tr></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- High no-show quick-contact modal -->
+  <div class="modal-overlay" id="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal__close" id="modal-close" aria-label="Chiudi">×</button>
+      <span class="modal__flag" aria-hidden="true">⚑</span>
+      <h2 class="modal__title" id="modal-title">Rischio no-show elevato</h2>
+      <p class="modal__patient" id="modal-patient"></p>
+      <p class="modal__text">Contatta il paziente per confermare l'appuntamento.</p>
+      <a class="modal__call" id="modal-call" href="#">📞 Chiama</a>
+      <button type="button" class="modal__contacted" id="modal-contacted">
+        Segna come contattato
+      </button>
+    </div>
+  </div>
+
+  <!-- Detail record modal -->
+  <div class="detail-overlay" id="detail-overlay" hidden>
+    <div class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <button type="button" class="detail-modal__close" id="detail-close" aria-label="Chiudi">×</button>
+
+      <div class="detail-modal__header">
+        <h2 class="detail-modal__title" id="detail-title">Dettaglio appuntamento</h2>
+        <p class="detail-modal__patient" id="detail-patient-name"></p>
+        <span class="detail-modal__frozen" id="detail-frozen" hidden>🔒 Archiviato — sola lettura</span>
+      </div>
+
+      <div class="detail-modal__body">
+        <section class="detail-section">
+          <h3 class="detail-section__title">Paziente</h3>
+          <div class="detail-grid" id="detail-patient-fields"></div>
+        </section>
+
+        <section class="detail-section">
+          <h3 class="detail-section__title">Appuntamento</h3>
+          <div class="detail-grid" id="detail-appointment-fields"></div>
+        </section>
+
+        <section class="detail-section">
+          <h3 class="detail-section__title">Note operatore</h3>
+          <textarea class="detail-notes" id="detail-notes" placeholder="Aggiungi note…" rows="3"></textarea>
+          <!-- AI suggest button — shown only for upcoming non-frozen appointments -->
+          <div class="detail-ai-wrap" id="detail-ai-wrap" hidden>
+            <button type="button" class="detail-ai-btn" id="ai-suggest-btn">
+              <span aria-hidden="true">✨</span> Analizza note con AI
+            </button>
+<div class="ai-suggestions" id="ai-suggestions" hidden></div>
+          </div>
+        </section>
+
+        <!-- Upcoming only: contacted toggle -->
+        <div class="detail-actions" id="detail-upcoming-actions" hidden>
+          <label class="detail-contacted-label">
+            <input type="checkbox" id="detail-contacted" class="detail-contacted-check" />
+            <span>Paziente contattato</span>
+          </label>
+        </div>
+
+        <!-- Upcoming only: audit history -->
+        <section class="detail-section" id="detail-history-section" hidden>
+          <h3 class="detail-section__title">Cronologia modifiche</h3>
+          <div id="detail-history-list" class="detail-history-list">
+            <p class="detail-history__loading">Caricamento…</p>
+          </div>
+        </section>
+
+        <!-- Past only: outcome -->
+        <section class="detail-section" id="detail-outcome-section" hidden>
+          <h3 class="detail-section__title">Esito visita</h3>
+          <div class="outcome-buttons">
+            <button type="button" class="outcome-btn outcome-btn--pos" id="outcome-erogato">
+              ✓ Erogato
+            </button>
+            <button type="button" class="outcome-btn outcome-btn--neg" id="outcome-non-erogato">
+              ✗ Non erogato
+            </button>
+          </div>
+          <div class="outcome-reason" id="outcome-reason-section" hidden>
+            <label class="detail-label" for="detail-outcome-reason">Motivazione</label>
+            <select class="detail-select" id="detail-outcome-reason">
+              <option value="">Seleziona motivazione…</option>
+              <option value="Non si è presentato il paziente">Non si è presentato il paziente</option>
+              <option value="Non si è presentato il medico">Non si è presentato il medico</option>
+              <option value="Problema tecnico">Problema tecnico</option>
+            </select>
+          </div>
+        </section>
+      </div>
+
+      <div class="detail-modal__footer">
+        <button type="button" class="detail-save-btn" id="detail-save">Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change password modal -->
+  <div class="modal-overlay" id="pwd-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pwd-title" style="max-width:360px">
+      <button type="button" class="modal__close" id="pwd-close" aria-label="Chiudi">×</button>
+      <h2 class="modal__title" id="pwd-title" style="font-size:18px;margin-bottom:20px">Cambia password</h2>
+      <form id="pwd-form" novalidate style="display:flex;flex-direction:column;gap:14px">
+        <div class="pwd-field">
+          <label for="pwd-old">Password attuale</label>
+          <input type="password" id="pwd-old" placeholder="••••••••" required />
+        </div>
+        <div class="pwd-field">
+          <label for="pwd-new">Nuova password</label>
+          <input type="password" id="pwd-new" placeholder="••••••••" required minlength="8" />
+        </div>
+        <div class="pwd-field">
+          <label for="pwd-confirm">Conferma nuova password</label>
+          <input type="password" id="pwd-confirm" placeholder="••••••••" required minlength="8" />
+        </div>
+        <p class="pwd-error" id="pwd-error" role="alert" hidden></p>
+        <p class="pwd-success" id="pwd-success" hidden>Password aggiornata.</p>
+        <button type="submit" class="modal__contacted" id="pwd-submit">Aggiorna password</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/scripts/navigation.js?v=15"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+/* Shared design tokens and base resets - linked by every page. */
+:root {
+  --teal: #0057AD;
+  --teal-dark: #004a96;
+  --amber: #FFB400;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The hidden attribute must always win, even over classes that set their own
+   display (flex/inline-flex), otherwise toggling .hidden in JS silently fails. */
+[hidden] {
+  display: none !important;
+}
+
+/* Brand accent strip, present on every page for consistent identity. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--teal) 0%, var(--teal) 60%, var(--amber) 100%);
+  z-index: 100;
+}

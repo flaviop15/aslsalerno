@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASL Salerno - Dashboard</title>
+  <link rel="icon" type="image/png" href="/static/logo.png" />
+  <link rel="stylesheet" href="/static/styles/base.css" />
+  <link rel="stylesheet" href="/static/styles/dashboard.css?v=5" />
+  <script src="/static/scripts/d3.v7.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="/static/scripts/dashboard.js?v=11" defer></script>
+</head>
+<body>
+  <header class="app__header">
+    <div class="app__header-inner">
+      <div class="app__brand">
+        <a class="back-btn" href="/navigation" aria-label="Torna agli appuntamenti">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        <img src="/static/logo.png" class="app__logo" alt="Logo" />
+        <div class="app__brand-text">
+          <h1>ASL Salerno</h1>
+          <p>Dashboard</p>
+        </div>
+        <span class="nav-user">{{ user }}</span>
+        <a class="nav-link nav-link--logout" href="/logout">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M16 17l5-5-5-5M21 12H9M13 5H5a2 2 0 00-2 2v10a2 2 0 002 2h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Esci
+        </a>
+      </div>
+
+      <!-- Past tab stats -->
+      <div class="app__stats" id="stats-past">
+        <div class="stat">
+          <span class="stat__value" id="stat-total">0</span>
+          <span class="stat__label">Totale</span>
+        </div>
+        <div class="stat stat--ok stat--clickable" id="stat-erogati-card" title="Filtra per appuntamenti erogati">
+          <span class="stat__value" id="stat-erogati">0</span>
+          <span class="stat__label">Erogati</span>
+        </div>
+        <div class="stat stat--bad stat--clickable" id="stat-non-erogati-card" title="Filtra per appuntamenti non erogati">
+          <span class="stat__value" id="stat-non-erogati">0</span>
+          <span class="stat__label">Non erogati</span>
+        </div>
+        <div class="stat stat--warn">
+          <span class="stat__value" id="stat-pending">0</span>
+          <span class="stat__label">In attesa</span>
+        </div>
+      </div>
+
+      <!-- Upcoming tab stats -->
+      <div class="app__stats" id="stats-upcoming" hidden>
+        <div class="stat">
+          <span class="stat__value" id="stat-up-total">0</span>
+          <span class="stat__label">Prossimi</span>
+        </div>
+        <div class="stat stat--ok">
+          <span class="stat__value" id="stat-up-contacted">0</span>
+          <span class="stat__label">Contattati</span>
+        </div>
+        <div class="stat stat--warn">
+          <span class="stat__value" id="stat-up-not-contacted">0</span>
+          <span class="stat__label">Non contattati</span>
+        </div>
+        <div class="stat stat--bad">
+          <span class="stat__value" id="stat-up-avg-risk">—</span>
+          <span class="stat__label">Rischio medio</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app">
+    <main class="app__content">
+
+      <!-- Tab switcher -->
+      <div class="tabs" role="tablist">
+        <button class="tab tab--active" id="tab-past" data-tab="past" role="tab" aria-selected="true">
+          <span class="tab__icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+              <path d="M8.5 12.5l2.2 2.2L16 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="tab__text">
+            <span class="tab__title">Appuntamenti passati</span>
+            <span class="tab__subtitle">Storico e analisi no-show</span>
+          </span>
+        </button>
+        <button class="tab" id="tab-upcoming" data-tab="upcoming" role="tab" aria-selected="false">
+          <span class="tab__icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" stroke-width="2" />
+              <path d="M16 3v4M8 3v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="tab__text">
+            <span class="tab__title">Prossimi appuntamenti</span>
+            <span class="tab__subtitle">Pianificazione e rischio no-show</span>
+          </span>
+        </button>
+        <button class="tab" id="tab-proiezioni" data-tab="proiezioni" role="tab" aria-selected="false">
+          <span class="tab__icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+              <polyline points="3 18 8 13 12 17 17 11 21 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 18h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="tab__text">
+            <span class="tab__title">Proiezioni Televisita</span>
+            <span class="tab__subtitle">Stima conversioni visite di controllo</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Date filters (past + upcoming only) -->
+      <div class="dashboard-filters" id="date-filter-bar">
+        <select class="dashboard-filters__select" id="year-filter">
+          <option value="">Tutti gli anni</option>
+        </select>
+        <select class="dashboard-filters__select" id="month-filter">
+          <option value="">Tutti i mesi</option>
+          <option value="0">Gennaio</option>
+          <option value="1">Febbraio</option>
+          <option value="2">Marzo</option>
+          <option value="3">Aprile</option>
+          <option value="4">Maggio</option>
+          <option value="5">Giugno</option>
+          <option value="6">Luglio</option>
+          <option value="7">Agosto</option>
+          <option value="8">Settembre</option>
+          <option value="9">Ottobre</option>
+          <option value="10">Novembre</option>
+          <option value="11">Dicembre</option>
+        </select>
+        <select class="dashboard-filters__select" id="dow-filter">
+          <option value="">Tutti i giorni</option>
+          <option value="1">Lunedì</option>
+          <option value="2">Martedì</option>
+          <option value="3">Mercoledì</option>
+          <option value="4">Giovedì</option>
+          <option value="5">Venerdì</option>
+          <option value="6">Sabato</option>
+          <option value="0">Domenica</option>
+        </select>
+        <span class="dashboard-filters__count" id="date-filter-count"></span>
+        <button type="button" class="dashboard-filters__reset" id="date-filter-reset">↺ Reset</button>
+      </div>
+
+      <!-- ======== PAST TAB ======== -->
+      <div id="section-past">
+
+        <section class="chart-card">
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title">Storico no-show per giorno</h2>
+              <p class="chart-card__subtitle">
+                Appuntamenti passati in cui il paziente non si è presentato,
+                suddivisi per stato di contatto.
+              </p>
+            </div>
+            <div class="legend">
+              <span class="legend__item">
+                <span class="legend__swatch legend__swatch--contacted"></span>
+                Contattati
+              </span>
+              <span class="legend__item">
+                <span class="legend__swatch legend__swatch--pending"></span>
+                Non contattati
+              </span>
+            </div>
+          </div>
+          <div class="chart" id="chart"></div>
+        </section>
+
+        <section class="chart-card">
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title">Motivazioni non erogato</h2>
+              <p class="chart-card__subtitle">
+                Distribuzione delle motivazioni registrate per gli appuntamenti non erogati.
+              </p>
+            </div>
+          </div>
+          <div class="donut-layout">
+            <div class="chart chart--donut" id="motivation-chart"></div>
+            <div class="legend legend--vertical" id="motivation-legend"></div>
+          </div>
+        </section>
+
+        <section class="chart-card" id="past-breakdown-section">
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title" id="past-breakdown-title">Ripartizione per ospedale</h2>
+              <p class="chart-card__subtitle">Erogati, non erogati e in attesa suddivisi per struttura.</p>
+            </div>
+            <div class="breakdown-filters">
+              <select class="breakdown-filter__select" id="past-breakdown-ospedale">
+                <option value="">Tutti gli ospedali</option>
+              </select>
+            </div>
+          </div>
+          <div class="breakdown-table-wrapper">
+            <table class="breakdown-table">
+              <thead>
+                <tr>
+                  <th>Struttura</th>
+                  <th>Numero Pazienti</th>
+                  <th>Erogati</th>
+                  <th>Non erogati</th>
+                  <th>In attesa</th>
+                  <th>No-show %</th>
+                </tr>
+              </thead>
+              <tbody id="past-breakdown-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chart-card" id="drilldown-section">
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title" id="drilldown-title">Tutti gli appuntamenti</h2>
+              <p class="chart-card__subtitle" id="drilldown-count"></p>
+            </div>
+            <div class="drilldown-filters">
+              <div class="drilldown-filter">
+                <label class="drilldown-filter__label" for="prestazione-filter">Prestazione</label>
+                <select class="drilldown-filter__select" id="prestazione-filter">
+                  <option value="">Tutte le prestazioni</option>
+                </select>
+              </div>
+              <div class="drilldown-filter" id="motivation-filter-wrap" hidden>
+                <label class="drilldown-filter__label" for="motivation-filter">Motivazione</label>
+                <select class="drilldown-filter__select" id="motivation-filter">
+                  <option value="">Tutte le motivazioni</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="agenda-breakdown-section" hidden>
+            <div class="agenda-breakdown-head">
+              <span class="agenda-breakdown-label">Ripartizione per Agenda</span>
+              <span class="agenda-breakdown-subtitle" id="agenda-breakdown-subtitle"></span>
+            </div>
+            <div id="agenda-breakdown-chart" style="min-height:60px"></div>
+          </div>
+          <div class="drilldown-table-wrapper">
+            <table class="drilldown-table">
+              <thead>
+                <tr>
+                  <th>Paziente</th>
+                  <th>Data visita</th>
+                  <th>Agenda</th>
+                  <th>Prestazione</th>
+                  <th>Esito ASL</th>
+                  <th>Esito CUP</th>
+                  <th>Motivazione</th>
+                </tr>
+              </thead>
+              <tbody id="drilldown-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div><!-- /section-past -->
+
+      <!-- ======== UPCOMING TAB ======== -->
+      <div id="section-upcoming" hidden>
+
+        <section class="chart-card">
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title">Appuntamenti per giorno</h2>
+              <p class="chart-card__subtitle">
+                Prossimi appuntamenti suddivisi per data e stato di contatto.
+              </p>
+            </div>
+            <div class="legend">
+              <span class="legend__item">
+                <span class="legend__swatch legend__swatch--contacted"></span>
+                Contattati
+              </span>
+              <span class="legend__item">
+                <span class="legend__swatch legend__swatch--pending"></span>
+                Non contattati
+              </span>
+            </div>
+          </div>
+          <div class="chart" id="upcoming-chart"></div>
+        </section>
+
+        <section class="chart-card">
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title">Rischio no-show per paziente</h2>
+              <p class="chart-card__subtitle">Prossimi appuntamenti ordinati per probabilità di mancata presentazione.</p>
+            </div>
+          </div>
+          <div class="risk-table-wrapper">
+            <table class="risk-table">
+              <thead>
+                <tr>
+                  <th>Paziente</th>
+                  <th>Data</th>
+                  <th>Prestazione</th>
+                  <th>Ospedale</th>
+                  <th>Contattato</th>
+                  <th>Rischio no-show</th>
+                </tr>
+              </thead>
+              <tbody id="risk-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chart-card">
+          <div class="chart-card__head">
+            <div>
+              <h2 class="chart-card__title" id="upcoming-breakdown-title">Ripartizione per ospedale</h2>
+              <p class="chart-card__subtitle">Prossimi appuntamenti per struttura.</p>
+            </div>
+            <div class="breakdown-filters">
+              <select class="breakdown-filter__select" id="upcoming-breakdown-ospedale">
+                <option value="">Tutti gli ospedali</option>
+              </select>
+            </div>
+          </div>
+          <div class="breakdown-table-wrapper">
+            <table class="breakdown-table">
+              <thead>
+                <tr>
+                  <th>Struttura</th>
+                  <th>Numero Pazienti</th>
+                  <th>Contattati</th>
+                  <th>Non contattati</th>
+                  <th>Rischio medio</th>
+                </tr>
+              </thead>
+              <tbody id="upcoming-breakdown-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div><!-- /section-upcoming -->
+
+      <!-- ======== TELEVISITA TAB (inactive — tab removed, replaced by Proiezioni) ======== -->
+      <div id="section-televisita" hidden>
+
+        <!-- Compact upload strip -->
+        <div class="tv-upload-strip">
+          <div id="tvUploadIdle" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true" style="color:var(--muted);flex-shrink:0"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span style="font-size:12px;color:var(--muted)">Dati per unità erogante:</span>
+            <input type="file" id="tvFileInput" accept=".xlsx,.xls,.csv" onchange="tvHandleFileInput(this)" style="display:none">
+            <button onclick="document.getElementById('tvFileInput').click()" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;font-size:12px;font-family:inherit;font-weight:600;background:var(--teal);color:#fff;border:none;border-radius:8px;cursor:pointer">
+              📂 Carica Excel
+            </button>
+            <span style="font-size:11px;color:var(--muted)">.xlsx · .xls · .csv — Unità Erogante · Codice Descrizione Prestazione · Totale</span>
+          </div>
+          <div id="tvUploadLoaded" style="display:none;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:13px">📄</span>
+            <span id="tvUnitFileLabel" style="font-size:12px;font-weight:600;color:var(--ink)"></span>
+            <span id="tvUnitRowCount" style="font-size:11px;color:var(--muted)"></span>
+            <button onclick="tvResetUnit()" style="margin-left:auto;padding:5px 12px;font-size:11px;font-family:inherit;color:var(--muted);background:#f1f5f9;border:1px solid var(--border);border-radius:7px;cursor:pointer">✕ Rimuovi</button>
+          </div>
+        </div>
+
+        <!-- KPI row -->
+        <div class="tv-kpi-row" id="tvKpiRow"></div>
+
+        <!-- Main 2-column grid -->
+        <div class="tv-main">
+
+          <!-- Left: chart + visit-type table + unit table (after upload) -->
+          <div>
+            <div class="tv-panel">
+              <div class="tv-ph">
+                <h3>Andamento visite — tipologie selezionate</h3>
+                <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+                  <div style="display:flex;gap:14px;font-size:11px;color:var(--muted)" id="tvChartLegendRow">
+                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--teal);margin-right:5px;vertical-align:middle"></span>Visite totali</span>
+                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#059669;margin-right:5px;vertical-align:middle"></span>Visite Fisiche</span>
+                    <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#f59e0b;margin-right:5px;vertical-align:middle"></span>Televisite</span>
+                  </div>
+                  <div class="tv-tg">
+                    <button class="tv-tb" onclick="tvSetView('day')">Giorno</button>
+                    <button class="tv-tb on" onclick="tvSetView('month')">Mese</button>
+                  </div>
+                </div>
+              </div>
+              <div class="tv-pb">
+                <div class="tv-cw"><canvas id="tvMainChart"></canvas></div>
+              </div>
+            </div>
+
+            <div class="tv-panel">
+              <div class="tv-ph">
+                <h3>Elenco tipologie visite</h3>
+                <span style="font-size:11px;color:var(--muted)">Clicca una riga per i dettagli</span>
+              </div>
+              <div class="tv-sbar">
+                <input type="text" id="tvSearchInput" placeholder="Cerca per nome, codice o unità..." oninput="tvFilterTable()">
+                <select id="tvFilterTele" onchange="tvFilterTable()">
+                  <option value="">Tutte</option>
+                  <option value="alta">TV &gt; 60%</option>
+                  <option value="media">TV 40&#8211;60%</option>
+                  <option value="bassa">TV &lt; 40%</option>
+                </select>
+                <select id="tvSortBy" onchange="tvSortAndRender()">
+                  <option value="vol">&#8595; Volume</option>
+                  <option value="prob">&#8595; % Convertite in TV</option>
+                  <option value="sat">&#8595; Saturazione</option>
+                </select>
+                <button type="button" onclick="tvResetFilters()" style="padding:7px 12px;font-size:12px;font-family:inherit;color:var(--muted);background:#f1f5f9;border:1px solid var(--border);border-radius:8px;cursor:pointer;white-space:nowrap">↺ Reset filtri</button>
+              </div>
+              <div id="tvPeriodIndicator" hidden style="padding:4px 12px 6px;font-size:11px;color:#0057AD;display:flex;align-items:center;gap:6px">
+                <span>Saturazione per:</span><strong id="tvPeriodLabel"></strong>
+                <span onclick="tvClearPeriod()" style="cursor:pointer;color:var(--muted);font-size:13px;line-height:1" title="Rimuovi filtro">&#x2715;</span>
+              </div>
+              <div class="tv-tw">
+                <table class="tv-t">
+                  <thead>
+                    <tr>
+                      <th onclick="tvSortCol('desc_breve')">Tipologia visita</th>
+                      <th id="tvThUnita" hidden onclick="tvSortCol('unita')">Unità Erogante</th>
+                      <th onclick="tvSortCol('totale_cumulato')">Numero di visite</th>
+                      <th onclick="tvSortCol('prob_televisita')">% Conv. in TV</th>
+                      <th onclick="tvSortCol('sat')">Saturazione</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tvTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Right: detail + saturation + top panels -->
+          <div>
+            <div class="tv-panel">
+              <div class="tv-ph"><h3>Dettaglio visita selezionata</h3></div>
+              <div id="tvDetailContent" class="tv-pb" style="min-height:130px">
+                <div style="text-align:center;padding:40px 0;color:var(--muted);font-size:13px">&#8592; Seleziona una riga dalla tabella</div>
+              </div>
+              <div id="tvPieContainer" hidden style="padding:0 16px 16px">
+                <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:8px">
+                  <span style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Composizione visite</span>
+                </div>
+                <div style="position:relative;height:170px"><canvas id="tvPieCanvas"></canvas></div>
+              </div>
+            </div>
+            <!-- Shown when no file loaded -->
+            <div class="tv-panel" id="tvTopConvPanel">
+              <div class="tv-ph"><h3>Top 5 per televisite</h3></div>
+              <div class="tv-pb" id="tvTopConv"></div>
+            </div>
+            <div class="tv-panel" id="tvUnitTopConvPanel" hidden>
+              <div class="tv-ph"><h3>Top 5 prestazioni per televisite</h3></div>
+              <div class="tv-pb" id="tvUnitTopConv"></div>
+            </div>
+          </div>
+
+        </div><!-- /tv-main -->
+
+      </div><!-- /section-televisita -->
+
+      <!-- ======== PROIEZIONI TAB ======== -->
+      <div id="section-proiezioni" hidden>
+        <iframe src="/agenas-proxy/agenas-dashboard.html"
+                style="width:100%;height:calc(100vh - 120px);border:none;display:block"
+                allowfullscreen></iframe>
+      </div><!-- /section-proiezioni -->
+
+    </main>
+  </div>
+
+  <div class="chart-tooltip" id="tooltip" hidden></div>
+
+  <!-- Audit history modal -->
+  <div class="audit-overlay" id="audit-overlay" hidden>
+    <div class="audit-modal" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+      <button type="button" class="audit-modal__close" id="audit-close" aria-label="Chiudi">×</button>
+      <h2 class="audit-modal__title" id="audit-modal-title">Cronologia modifiche</h2>
+      <p class="audit-modal__patient" id="audit-modal-patient"></p>
+      <div id="audit-modal-list" class="audit-modal__list"></div>
+    </div>
+  </div>
+
+  <script>
+  // ── TELEVISITA — full hardcoded dataset ────────────────────────────────────
+  var TV_RAW = [
+    {"codice":"89010.029","desc_breve":"VISITA DI CONTROLLO DIABETOLOGICA","totale_cumulato":96676,"n_unita":97,"max_gg_stimato":52,"prob_televisita":0.8,"max_televisite_gg":42},
+    {"codice":"89700.041","desc_breve":"VISITA FISIATRICA","totale_cumulato":36146,"n_unita":113,"max_gg_stimato":10,"prob_televisita":0.4,"max_televisite_gg":4},
+    {"codice":"89700.022","desc_breve":"VISITA DERMATOLOGICA","totale_cumulato":27834,"n_unita":70,"max_gg_stimato":10,"prob_televisita":0.4,"max_televisite_gg":4},
+    {"codice":"89010.015","desc_breve":"VISITA DI CONTROLLO CENTRO TROMBOSI / COAGULOPATIE","totale_cumulato":23113,"n_unita":12,"max_gg_stimato":89,"prob_televisita":0.8,"max_televisite_gg":71},
+    {"codice":"89010.047","desc_breve":"VISITA DI CONTROLLO NEUROLOGICA","totale_cumulato":21075,"n_unita":68,"max_gg_stimato":16,"prob_televisita":0.55,"max_televisite_gg":9},
+    {"codice":"94121.003_5","desc_breve":"VISITA DI CONTROLLO NEUROPSICHIATRICA INFANTILE","totale_cumulato":20355,"n_unita":66,"max_gg_stimato":15,"prob_televisita":0.8,"max_televisite_gg":12},
+    {"codice":"89700.037","desc_breve":"VISITA DIABETOLOGICA","totale_cumulato":20025,"n_unita":87,"max_gg_stimato":6,"prob_televisita":0.65,"max_televisite_gg":4},
+    {"codice":"8901G.001_5","desc_breve":"VISITA ORTOPEDICA DI CONTROLLO","totale_cumulato":19393,"n_unita":74,"max_gg_stimato":34,"prob_televisita":0.25,"max_televisite_gg":8},
+    {"codice":"89700.061","desc_breve":"VISITA OTORINOLARINGOIATRICA","totale_cumulato":19387,"n_unita":72,"max_gg_stimato":11,"prob_televisita":0.15,"max_televisite_gg":2},
+    {"codice":"89700.046","desc_breve":"VISITA GERIATRICA","totale_cumulato":19341,"n_unita":54,"max_gg_stimato":12,"prob_televisita":0.65,"max_televisite_gg":8},
+    {"codice":"89010.055","desc_breve":"VISITA DI CONTROLLO ORTOPEDICA","totale_cumulato":18578,"n_unita":77,"max_gg_stimato":15,"prob_televisita":0.25,"max_televisite_gg":4},
+    {"codice":"89010.033","desc_breve":"VISITA DI CONTROLLO FISIATRICA","totale_cumulato":18094,"n_unita":96,"max_gg_stimato":7,"prob_televisita":0.55,"max_televisite_gg":4},
+    {"codice":"89700.015","desc_breve":"VISITA CARDIOLOGICA","totale_cumulato":17054,"n_unita":153,"max_gg_stimato":5,"prob_televisita":0.4,"max_televisite_gg":2},
+    {"codice":"89130.002","desc_breve":"VISITA NEUROLOGICA","totale_cumulato":16904,"n_unita":77,"max_gg_stimato":5,"prob_televisita":0.4,"max_televisite_gg":2},
+    {"codice":"89010.069","desc_breve":"VISITA DI CONTROLLO REUMATOLOGICA","totale_cumulato":16517,"n_unita":37,"max_gg_stimato":15,"prob_televisita":0.8,"max_televisite_gg":12},
+    {"codice":"89010.014","desc_breve":"VISITA DI CONTROLLO CARDIOLOGICA","totale_cumulato":16272,"n_unita":125,"max_gg_stimato":5,"prob_televisita":0.55,"max_televisite_gg":3},
+    {"codice":"89010.002_5","desc_breve":"VISITA DI CONTROLLO DI MEDICINA TRASFUSIONALE","totale_cumulato":16019,"n_unita":10,"max_gg_stimato":29,"prob_televisita":0.8,"max_televisite_gg":23},
+    {"codice":"897B8.001_5","desc_breve":"PRIMA VISITA OTORINOLARINGOIATRIA","totale_cumulato":15992,"n_unita":61,"max_gg_stimato":25,"prob_televisita":0.3,"max_televisite_gg":8},
+    {"codice":"94121.001_5","desc_breve":"VISITA PSICHIATRICA DI CONTROLLO","totale_cumulato":14835,"n_unita":137,"max_gg_stimato":13,"prob_televisita":0.8,"max_televisite_gg":10},
+    {"codice":"95020.001","desc_breve":"VISITA OCULISTICA/ESAME COMPLESSIVO DELL'OCCHIO","totale_cumulato":14664,"n_unita":77,"max_gg_stimato":5,"prob_televisita":0.15,"max_televisite_gg":1},
+    {"codice":"94121.001","desc_breve":"VISITA DI CONTROLLO PSICHIATRICA","totale_cumulato":14564,"n_unita":167,"max_gg_stimato":9,"prob_televisita":0.8,"max_televisite_gg":7},
+    {"codice":"89700.060","desc_breve":"VISITA ORTOPEDICA","totale_cumulato":14386,"n_unita":87,"max_gg_stimato":5,"prob_televisita":0.15,"max_televisite_gg":1},
+    {"codice":"89010.003_5","desc_breve":"VISITA DI CONTROLLO EMATOLOGICA","totale_cumulato":13899,"n_unita":22,"max_gg_stimato":39,"prob_televisita":0.8,"max_televisite_gg":31},
+    {"codice":"89010.023","desc_breve":"VISITA DI CONTROLLO DERMATOLOGICA","totale_cumulato":13492,"n_unita":67,"max_gg_stimato":15,"prob_televisita":0.55,"max_televisite_gg":8},
+    {"codice":"89013.001_5","desc_breve":"VISITA CARDIOLOGICA DI CONTROLLO (incl. ECG)","totale_cumulato":13416,"n_unita":125,"max_gg_stimato":11,"prob_televisita":0.55,"max_televisite_gg":6},
+    {"codice":"89700.091","desc_breve":"VISITA UROLOGICA","totale_cumulato":13054,"n_unita":35,"max_gg_stimato":18,"prob_televisita":0.4,"max_televisite_gg":7},
+    {"codice":"897B7.001_5","desc_breve":"PRIMA VISITA ORTOPEDICA","totale_cumulato":12280,"n_unita":77,"max_gg_stimato":11,"prob_televisita":0.15,"max_televisite_gg":2},
+    {"codice":"89130.002_5","desc_breve":"PRIMA VISITA NEUROLOGICA","totale_cumulato":11769,"n_unita":70,"max_gg_stimato":7,"prob_televisita":0.4,"max_televisite_gg":3},
+    {"codice":"8901D.001_5","desc_breve":"VISITA OCULISTICA DI CONTROLLO","totale_cumulato":11556,"n_unita":57,"max_gg_stimato":24,"prob_televisita":0.25,"max_televisite_gg":6},
+    {"codice":"897A3.001_5","desc_breve":"PRIMA VISITA CARDIOLOGICA (incl. ECG)","totale_cumulato":11457,"n_unita":144,"max_gg_stimato":8,"prob_televisita":0.4,"max_televisite_gg":3},
+    {"codice":"89700.079","desc_breve":"VISITA REUMATOLOGICA","totale_cumulato":11226,"n_unita":34,"max_gg_stimato":5,"prob_televisita":0.65,"max_televisite_gg":3},
+    {"codice":"89700.075","desc_breve":"VISITA PNEUMOLOGICA","totale_cumulato":11222,"n_unita":58,"max_gg_stimato":5,"prob_televisita":0.65,"max_televisite_gg":3},
+    {"codice":"89010.051","desc_breve":"VISITA DI CONTROLLO OCULISTICA","totale_cumulato":11219,"n_unita":69,"max_gg_stimato":4,"prob_televisita":0.25,"max_televisite_gg":1},
+    {"codice":"89010.031","desc_breve":"VISITA DI CONTROLLO ENDOCRINOLOGICA","totale_cumulato":10927,"n_unita":47,"max_gg_stimato":9,"prob_televisita":0.8,"max_televisite_gg":7},
+    {"codice":"8901L.001_5","desc_breve":"VISITA PNEUMOLOGICA DI CONTROLLO","totale_cumulato":10510,"n_unita":64,"max_gg_stimato":11,"prob_televisita":0.8,"max_televisite_gg":9},
+    {"codice":"89010.066","desc_breve":"VISITA DI CONTROLLO PNEUMOLOGICA","totale_cumulato":10456,"n_unita":60,"max_gg_stimato":6,"prob_televisita":0.8,"max_televisite_gg":5},
+    {"codice":"89700.076","desc_breve":"VISITA PSICHIATRICA","totale_cumulato":9991,"n_unita":160,"max_gg_stimato":3,"prob_televisita":0.65,"max_televisite_gg":2},
+    {"codice":"89700.001","desc_breve":"VISITA ALGOLOGICA","totale_cumulato":9665,"n_unita":24,"max_gg_stimato":20,"prob_televisita":0.3,"max_televisite_gg":6},
+    {"codice":"89700.038","desc_breve":"VISITA EMATOLOGICA","totale_cumulato":9547,"n_unita":22,"max_gg_stimato":23,"prob_televisita":0.65,"max_televisite_gg":15},
+    {"codice":"89260.001","desc_breve":"VISITA GINECOLOGICA","totale_cumulato":9453,"n_unita":83,"max_gg_stimato":3,"prob_televisita":0.4,"max_televisite_gg":1},
+    {"codice":"89010.044","desc_breve":"VISITA DI CONTROLLO NEFROLOGICA","totale_cumulato":8883,"n_unita":33,"max_gg_stimato":9,"prob_televisita":0.8,"max_televisite_gg":7},
+    {"codice":"89700.072","desc_breve":"VISITA PER PROGETTO RIABILITATIVO INDIVIDUALE","totale_cumulato":8170,"n_unita":49,"max_gg_stimato":5,"prob_televisita":0.3,"max_televisite_gg":2},
+    {"codice":"89261.001_5","desc_breve":"PRIMA VISITA GINECOLOGICA","totale_cumulato":8155,"n_unita":86,"max_gg_stimato":7,"prob_televisita":0.4,"max_televisite_gg":3},
+    {"codice":"95020.001_5","desc_breve":"PRIMA VISITA OCULISTICA","totale_cumulato":7929,"n_unita":63,"max_gg_stimato":6,"prob_televisita":0.15,"max_televisite_gg":1},
+    {"codice":"94191.002_5","desc_breve":"PRIMA VISITA PSICHIATRICA","totale_cumulato":7645,"n_unita":131,"max_gg_stimato":6,"prob_televisita":0.65,"max_televisite_gg":4},
+    {"codice":"89700.018","desc_breve":"VISITA CHIRURGICA","totale_cumulato":7621,"n_unita":58,"max_gg_stimato":4,"prob_televisita":0.4,"max_televisite_gg":2},
+    {"codice":"89700.039","desc_breve":"VISITA ENDOCRINOLOGICA","totale_cumulato":7255,"n_unita":48,"max_gg_stimato":5,"prob_televisita":0.65,"max_televisite_gg":3},
+    {"codice":"8901B.001_5","desc_breve":"VISITA NEFROLOGICA DI CONTROLLO","totale_cumulato":7121,"n_unita":37,"max_gg_stimato":16,"prob_televisita":0.8,"max_televisite_gg":13},
+    {"codice":"89700.073","desc_breve":"VISITA PER PROGRAMMA PROTESICO","totale_cumulato":7021,"n_unita":39,"max_gg_stimato":6,"prob_televisita":0.3,"max_televisite_gg":2},
+    {"codice":"89010.053","desc_breve":"VISITA DI CONTROLLO ONCOLOGICA","totale_cumulato":6952,"n_unita":43,"max_gg_stimato":5,"prob_televisita":0.8,"max_televisite_gg":4},
+    {"codice":"897B9.001_5","desc_breve":"PRIMA VISITA PNEUMOLOGICA","totale_cumulato":6920,"n_unita":58,"max_gg_stimato":7,"prob_televisita":0.65,"max_televisite_gg":5},
+    {"codice":"897A4.001_5","desc_breve":"PRIMA VISITA CHIRURGICA GENERALE","totale_cumulato":6910,"n_unita":45,"max_gg_stimato":9,"prob_televisita":0.4,"max_televisite_gg":4},
+    {"codice":"89010.081","desc_breve":"VISITA DI CONTROLLO UROLOGICA","totale_cumulato":6385,"n_unita":30,"max_gg_stimato":4,"prob_televisita":0.55,"max_televisite_gg":2},
+    {"codice":"89700.056","desc_breve":"VISITA NEUROPSICHIATRICA INFANTILE","totale_cumulato":6138,"n_unita":68,"max_gg_stimato":6,"prob_televisita":0.65,"max_televisite_gg":4},
+    {"codice":"89018.001_5","desc_breve":"VISITA ENDOCRINOLOGICA DI CONTROLLO","totale_cumulato":5059,"n_unita":40,"max_gg_stimato":11,"prob_televisita":0.8,"max_televisite_gg":9},
+    {"codice":"8901H.001_5","desc_breve":"VISITA OTORINOLARINGOIATRICA DI CONTROLLO","totale_cumulato":4986,"n_unita":52,"max_gg_stimato":9,"prob_televisita":0.25,"max_televisite_gg":2},
+    {"codice":"89010.008_5","desc_breve":"VISITA DI CONTROLLO PEDIATRICA","totale_cumulato":4960,"n_unita":11,"max_gg_stimato":28,"prob_televisita":0.3,"max_televisite_gg":8},
+    {"codice":"8901F.001_5","desc_breve":"VISITA ONCOLOGICA DI CONTROLLO","totale_cumulato":4919,"n_unita":39,"max_gg_stimato":8,"prob_televisita":0.8,"max_televisite_gg":6},
+    {"codice":"897A8.001_5","desc_breve":"PRIMA VISITA ENDOCRINOLOGICA","totale_cumulato":4645,"n_unita":41,"max_gg_stimato":8,"prob_televisita":0.65,"max_televisite_gg":5},
+    {"codice":"89010.037","desc_breve":"VISITA DI CONTROLLO GERIATRICA","totale_cumulato":4506,"n_unita":49,"max_gg_stimato":3,"prob_televisita":0.8,"max_televisite_gg":2},
+    {"codice":"89700.044","desc_breve":"VISITA GASTROENTEROLOGICA","totale_cumulato":4347,"n_unita":33,"max_gg_stimato":3,"prob_televisita":0.65,"max_televisite_gg":2},
+    {"codice":"89700.053","desc_breve":"VISITA NEFROLOGICA","totale_cumulato":4326,"n_unita":34,"max_gg_stimato":5,"prob_televisita":0.65,"max_televisite_gg":3},
+    {"codice":"897A9.001_5","desc_breve":"PRIMA VISITA GASTROENTEROLOGICA","totale_cumulato":4200,"n_unita":29,"max_gg_stimato":6,"prob_televisita":0.65,"max_televisite_gg":4},
+    {"codice":"897B4.001_5","desc_breve":"PRIMA VISITA NEFROLOGICA","totale_cumulato":4178,"n_unita":38,"max_gg_stimato":7,"prob_televisita":0.65,"max_televisite_gg":5},
+    {"codice":"89010.058","desc_breve":"VISITA DI CONTROLLO OTORINOLARINGOIATRICA","totale_cumulato":3980,"n_unita":66,"max_gg_stimato":3,"prob_televisita":0.25,"max_televisite_gg":1},
+    {"codice":"8901Q.001_5","desc_breve":"VISITA UROLOGICA DI CONTROLLO","totale_cumulato":3880,"n_unita":28,"max_gg_stimato":7,"prob_televisita":0.55,"max_televisite_gg":4},
+    {"codice":"89010.049","desc_breve":"VISITA DI CONTROLLO NUTRIZIONE ARTIFICIALE","totale_cumulato":3753,"n_unita":7,"max_gg_stimato":10,"prob_televisita":0.3,"max_televisite_gg":3},
+    {"codice":"89700.051","desc_breve":"VISITA INFETTIVOLOGICA","totale_cumulato":3020,"n_unita":10,"max_gg_stimato":10,"prob_televisita":0.65,"max_televisite_gg":6},
+    {"codice":"89700.080","desc_breve":"VISITA SENOLOGICA","totale_cumulato":2462,"n_unita":13,"max_gg_stimato":5,"prob_televisita":0.4,"max_televisite_gg":2},
+    {"codice":"897B6.001_5","desc_breve":"PRIMA VISITA ONCOLOGICA","totale_cumulato":2455,"n_unita":35,"max_gg_stimato":4,"prob_televisita":0.65,"max_televisite_gg":3},
+    {"codice":"89700.002","desc_breve":"VISITA ALLERGOLOGICA NAS","totale_cumulato":2379,"n_unita":14,"max_gg_stimato":2,"prob_televisita":0.65,"max_televisite_gg":1},
+    {"codice":"89700.033","desc_breve":"VISITA DI NUTRIZIONE CLINICA","totale_cumulato":2468,"n_unita":24,"max_gg_stimato":2,"prob_televisita":0.3,"max_televisite_gg":1}
+  ];
+
+  // ── State ──────────────────────────────────────────────────────────────────
+  var tvFiltered   = TV_RAW.slice();
+  var tvSortKey    = 'totale_cumulato';
+  var tvSortAsc    = false;
+  var tvSelected      = null;
+  var tvViewMode      = 'month';
+  var tvChart         = null;
+  var tvPieChart      = null;
+  var tvChartPeriod   = null;   // {viewMode:'day'|'month', key:string|number}
+  var tvChartKeys     = [];     // ordered keys matching current chart x-axis
+  var tvInited     = false;
+  var tvUnitData   = [];
+  var tvUnitFilt   = [];
+  var tvUSortKey   = 'totale';
+  var tvUSortAsc   = false;
+
+  var TV_GG = 380;
+  var tvLiveData     = null;   // aggregated-by-prestazione records from uploaded Excel
+  var tvExpandedData = null;   // aggregated-by-(codice,unita) — one row per combination
+  var tvDailyRecs    = [];     // flat daily rows for chart rendering
+  var tvFileYear     = null;   // year parsed from uploaded file (sheet name / filename)
+  var tvFileName     = null;
+  var TV_STORAGE_KEY = 'asl_tv_state_v3';
+
+  function tvPeriodSat(codice, unita) {
+    var recs = tvDailyRecs.filter(function(r) {
+      if (r.codice !== codice || !r.jsDate) return false;
+      if (unita && r.unita !== unita) return false;
+      if (tvChartPeriod.viewMode === 'day') {
+        var k = r.jsDate.getFullYear() + '-' + String(r.jsDate.getMonth()+1).padStart(2,'0') + '-' + String(r.jsDate.getDate()).padStart(2,'0');
+        return k === tvChartPeriod.key;
+      }
+      return r.jsDate.getMonth() === tvChartPeriod.key;
+    });
+    if (!recs.length) return 0;
+    var field = tvChartPeriod.viewMode === 'day' ? 'sat_gg' : 'media_sat';
+    return Math.min(1, recs.reduce(function(a, r) { return a + (r[field]||0); }, 0) / recs.length);
+  }
+  function tvSat(v) {
+    if (tvChartPeriod && tvDailyRecs.length) return tvPeriodSat(v.codice, v.unita);
+    if (v.avg_sat !== undefined) return Math.min(1, v.avg_sat);
+    return Math.min(1, (v.totale_cumulato / TV_GG) / v.max_gg_stimato);
+  }
+  function tvUpdatePeriodIndicator() {
+    var el = document.getElementById('tvPeriodIndicator');
+    if (!el) return;
+    if (tvChartPeriod) {
+      var lbl = tvChartPeriod.viewMode === 'day'
+        ? (function(){ var p=tvChartPeriod.key.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; })()
+        : ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'][tvChartPeriod.key];
+      document.getElementById('tvPeriodLabel').textContent = lbl;
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
+  }
+  function tvClearPeriod() {
+    tvChartPeriod = null;
+    tvUpdatePeriodIndicator();
+    tvRenderTable();
+  }
+  function tvResetFilters() {
+    document.getElementById('tvSearchInput').value = '';
+    document.getElementById('tvFilterTele').value = '';
+    document.getElementById('tvSortBy').value = 'vol';
+    tvSortKey = 'totale_cumulato'; tvSortAsc = false;
+    tvSelected = null;
+    tvChartPeriod = null;
+    tvUpdatePeriodIndicator();
+    tvFilterTable();
+  }
+  function tvSatCol(s) { return s >= 0.85 ? '#dc2626' : s >= 0.6 ? '#d97706' : '#059669'; }
+  function tvTvCol(p)  { return p >= 0.6  ? '#059669' : p >= 0.4 ? '#d97706' : '#dc2626'; }
+  function tvFmt(n) { return Number(n).toLocaleString('it-IT'); }
+  function tvShortUnit(s) { var m=s.match(/\s*-\s*DR[\s.]/i); return m ? s.slice(0, m.index) : s; }
+  function tvActiveSource() { return tvLiveData || TV_RAW; }
+  function tvTableSource()  { return tvExpandedData || TV_RAW; }
+
+  function tvBuildExpandedFromRecs(recs) {
+    var byPU = {};
+    recs.forEach(function(r) {
+      var uk = r.codice + '|||' + r.unita;
+      if (!byPU[uk]) byPU[uk] = {codice: r.codice, unita: r.unita, desc_breve: r.desc, totale_cumulato: 0, fisiche: 0, delta: 0, max_daily: 0, max_delta_daily: 0, n_days: 0, sum_sat_gg: 0, sum_media_sat: 0, sum_media_sat_fis: 0};
+      var p = byPU[uk];
+      p.totale_cumulato += r.totale; p.fisiche += r.fisiche; p.delta += r.delta;
+      p.max_daily = Math.max(p.max_daily, r.totale); p.max_delta_daily = Math.max(p.max_delta_daily, r.delta);
+      p.n_days++; p.sum_sat_gg += (r.sat_gg||0); p.sum_media_sat += (r.media_sat||0); p.sum_media_sat_fis += (r.media_sat_fis||0);
+    });
+    tvExpandedData = Object.values(byPU).map(function(v) {
+      var prob = v.totale_cumulato > 0 ? v.delta / v.totale_cumulato : 0;
+      var n = v.n_days || 1;
+      var avgSat = v.sum_media_sat > 0 ? v.sum_media_sat / n : (v.totale_cumulato > 0 ? v.fisiche / v.totale_cumulato : 0);
+      return {
+        codice: v.codice, unita: v.unita, desc_breve: v.desc_breve,
+        totale_cumulato: v.totale_cumulato, totale_fisiche: v.fisiche, totale_delta: v.delta,
+        max_gg_stimato: v.max_daily || 1,
+        max_televisite_gg: v.max_delta_daily || Math.round((v.max_daily||0) * prob),
+        prob_televisita: prob, avg_sat: avgSat,
+        avg_media_sat_fis: v.sum_media_sat_fis > 0 ? v.sum_media_sat_fis / n : 0,
+        n_days: v.n_days,
+      };
+    }).filter(function(v){ return v.totale_cumulato > 0; });
+  }
+
+  function tvBuildAggRow(rows) {
+    var totale  = rows.reduce(function(s,r){ return s + r.totale_cumulato; }, 0);
+    var fisiche = rows.reduce(function(s,r){ return s + (r.totale_fisiche||0); }, 0);
+    var delta   = rows.reduce(function(s,r){ return s + (r.totale_delta||0); }, 0);
+    var prob    = totale > 0 ? delta / totale : 0;
+    var avgSat  = totale > 0 ? rows.reduce(function(s,r){ return s + (r.avg_sat||0) * r.totale_cumulato; }, 0) / totale : 0;
+    var avgMSF  = totale > 0 ? rows.reduce(function(s,r){ return s + (r.avg_media_sat_fis||0) * r.totale_cumulato; }, 0) / totale : 0;
+    return {
+      codice: rows[0].codice, desc_breve: rows[0].desc_breve, unita: null,
+      totale_cumulato: totale, totale_fisiche: fisiche, totale_delta: delta,
+      prob_televisita: prob, avg_sat: avgSat, avg_media_sat_fis: avgMSF,
+      max_gg_stimato: rows.reduce(function(s,r){ return s + r.max_gg_stimato; }, 0) || 1,
+      max_televisite_gg: rows.reduce(function(s,r){ return s + r.max_televisite_gg; }, 0),
+      n_days: Math.max.apply(null, rows.map(function(r){ return r.n_days||0; })) || TV_GG,
+      n_unita: rows.length, isAggregate: true,
+    };
+  }
+
+  // ── Persistence ───────────────────────────────────────────────────────────
+  function tvSaveState() {
+    try {
+      localStorage.setItem(TV_STORAGE_KEY, JSON.stringify({
+        tvLiveData:  tvLiveData,
+        tvDailyRecs: tvDailyRecs.map(function(r){ return Object.assign({}, r, {jsDate: r.jsDate ? r.jsDate.toISOString() : null}); }),
+        tvUnitData:  tvUnitData,
+        tvFileYear:  tvFileYear,
+        tvFileName:  tvFileName,
+        tvRowCount:  document.getElementById('tvUnitRowCount').textContent,
+      }));
+    } catch(e) {}
+  }
+
+  function tvLoadState() {
+    try {
+      var raw = localStorage.getItem(TV_STORAGE_KEY);
+      if (!raw) return false;
+      var st = JSON.parse(raw);
+      if (!st.tvLiveData || !st.tvLiveData.length) return false;
+      tvLiveData  = st.tvLiveData;
+      tvDailyRecs = (st.tvDailyRecs || []).map(function(r){ return Object.assign({}, r, {jsDate: r.jsDate ? new Date(r.jsDate) : null}); });
+      if (tvDailyRecs.length) tvBuildExpandedFromRecs(tvDailyRecs);
+      tvUnitData  = st.tvUnitData  || [];
+      tvUnitFilt  = tvUnitData.slice();
+      tvFileYear  = st.tvFileYear  || null;
+      tvFileName  = st.tvFileName  || null;
+      document.getElementById('tvUploadIdle').style.display   = 'none';
+      document.getElementById('tvUploadLoaded').style.display = 'flex';
+      document.getElementById('tvUnitFileLabel').textContent  = tvFileName || 'Ultimo file caricato';
+      document.getElementById('tvUnitRowCount').textContent   = st.tvRowCount || '';
+      document.getElementById('tvTopConvPanel').hidden      = true;
+      document.getElementById('tvUnitTopConvPanel').hidden  = false;
+      return true;
+    } catch(e) { return false; }
+  }
+
+  function tvRenderEmptyState() {
+    if (tvChart) { tvChart.destroy(); tvChart = null; }
+    document.getElementById('tvKpiRow').innerHTML = '';
+    document.getElementById('tvTableBody').innerHTML =
+      '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:48px;font-size:13px">' +
+      'Nessun dato disponibile — carica un file Excel per visualizzare le statistiche.</td></tr>';
+    document.getElementById('tvTopConv').innerHTML  =
+      '<div style="color:var(--muted);font-size:12px;padding:8px 0">Nessun dato caricato.</div>';
+  }
+
+  // ── Init (called once when tab first activated) ────────────────────────────
+  function tvInit() {
+    if (tvInited) return;
+    tvInited = true;
+    var hasData = tvLoadState();
+    if (!hasData) { tvRenderEmptyState(); return; }
+    tvRenderKPI();
+    tvFilterTable();
+    tvRenderTopConv();
+    tvRenderUnitTable();
+    tvRenderUnitSide();
+  }
+
+  // ── KPI ───────────────────────────────────────────────────────────────────
+  function tvRenderKPI() {
+    var src   = tvActiveSource();
+    var isLive = tvLiveData !== null;
+    var totV  = src.reduce(function(a,v){ return a + v.totale_cumulato; }, 0);
+    var totTV = src.reduce(function(a,v){ return a + (isLive ? v.totale_delta : Math.round(v.totale_cumulato * v.prob_televisita)); }, 0);
+    var totF  = src.reduce(function(a,v){ return a + (isLive ? (v.totale_fisiche||0) : Math.round(v.totale_cumulato * (1 - v.prob_televisita))); }, 0);
+    var pct   = totV > 0 ? Math.round(totTV / totV * 100) : 0;
+    var pctF  = totV > 0 ? Math.round(totF  / totV * 100) : 0;
+    var period = tvFileYear ? String(tvFileYear) : '—';
+    var sub1   = src.length + ' tipologi' + (src.length === 1 ? 'a' : 'e');
+    document.getElementById('tvKpiRow').innerHTML =
+      '<div class="tv-kpi"><div class="lbl">Visite totali ' + period + '</div><div class="val">' + tvFmt(totV) + '</div><div class="sub">' + sub1 + '</div></div>' +
+      '<div class="tv-kpi g"><div class="lbl">Visite fisiche</div><div class="val">' + tvFmt(totF) + '</div><div class="sub">' + pctF + '% del totale</div></div>' +
+      '<div class="tv-kpi a"><div class="lbl">Televisite</div><div class="val">' + tvFmt(totTV) + '</div><div class="sub">' + pct + '% del totale</div></div>';
+  }
+
+  // ── Chart ─────────────────────────────────────────────────────────────────
+  function tvBuildChart() {
+    var canvas = document.getElementById('tvMainChart');
+    if (!canvas) return;
+    if (tvChart) tvChart.destroy();
+
+    var labels, totals, tvs, deltas, isReal = tvDailyRecs.length > 0;
+    // Build filter: compound key (codice|||unita) when live, plain codice when simulated
+    var selSepIdx = tvSelected ? tvSelected.indexOf('|||') : -1;
+    var selCodice = tvSelected ? (selSepIdx >= 0 ? tvSelected.slice(0, selSepIdx) : tvSelected) : null;
+    var selUnita  = selSepIdx >= 0 ? tvSelected.slice(selSepIdx + 3) : null;
+    var filteredPairs = tvSelected
+      ? null  // will check selCodice/selUnita directly
+      : new Set(tvFiltered.map(function(f){ return f.codice + '|||' + (f.unita||''); }));
+
+    if (isReal) {
+      // ── Real daily data: group by day / month ────────────────────────────
+      var MONTHS = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+      var buckets = {};
+      tvDailyRecs.forEach(function(rec) {
+        if (selCodice) {
+          if (rec.codice !== selCodice) return;
+          if (selUnita && rec.unita !== selUnita) return;
+        } else {
+          if (!filteredPairs.has(rec.codice + '|||' + (rec.unita||''))) return;
+        }
+        var d = rec.jsDate;
+        if (!d) return;
+        var key = tvViewMode === 'day'
+          ? d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0')
+          : d.getMonth();
+        buckets[key] = buckets[key] || {tot:0, fis:0, tv:0};
+        buckets[key].tot += rec.totale;
+        buckets[key].fis += rec.fisiche;
+        buckets[key].tv  += rec.delta;
+      });
+      if (tvViewMode === 'day') {
+        var dayKeys = Object.keys(buckets).sort();
+        tvChartKeys = dayKeys;
+        labels = dayKeys.map(function(k){ var p=k.split('-'); return p[2]+'/'+p[1]; });
+        totals = dayKeys.map(function(k){ return buckets[k].tot; });
+        tvs    = dayKeys.map(function(k){ return buckets[k].fis; });
+        deltas = dayKeys.map(function(k){ return buckets[k].tv; });
+      } else {
+        tvChartKeys = MONTHS.map(function(_, i){ return i; });
+        labels = MONTHS;
+        totals = MONTHS.map(function(_, i){ return buckets[i] ? buckets[i].tot : 0; });
+        tvs    = MONTHS.map(function(_, i){ return buckets[i] ? buckets[i].fis : 0; });
+        deltas = MONTHS.map(function(_, i){ return buckets[i] ? buckets[i].tv  : 0; });
+      }
+    } else {
+      // ── Simulated from TV_RAW ────────────────────────────────────────────
+      tvChartKeys = [];
+      var simSrc  = selCodice ? tvFiltered.filter(function(v){ return v.codice===selCodice; }) : tvFiltered;
+      var weights = [1,1,0.95,0.9];
+      var wsum    = weights.reduce(function(a,b){ return a+b; }, 0);
+      var simTot  = simSrc.reduce(function(a,v){ return a + v.totale_cumulato; }, 0);
+      var simTV   = simSrc.reduce(function(a,v){ return a + Math.round(v.totale_cumulato * v.prob_televisita); }, 0);
+      var simFis  = simTot - simTV;
+      labels = ['Sett 1','Sett 2','Sett 3','Sett 4'];
+      totals = weights.map(function(w){ return Math.round(simTot / 12 / wsum * w); });
+      tvs    = weights.map(function(w){ return Math.round(simFis / 12 / wsum * w); });
+      deltas = weights.map(function(w){ return Math.round(simTV  / 12 / wsum * w); });
+    }
+
+    // Compute per-point radius arrays to highlight the selected period
+    var selIdx = tvChartPeriod
+      ? tvChartKeys.indexOf(tvChartPeriod.key)
+      : -1;
+    function makeRadii(base, selSize) {
+      if (selIdx < 0 || !isReal) return base;
+      return tvChartKeys.map(function(_, i){ return i===selIdx ? selSize : base; });
+    }
+
+    var datasets = [
+      { label:'Visite totali',  data:totals, borderColor:'#0057AD', backgroundColor:'rgba(0,87,173,0.08)', borderWidth:2.5, pointRadius:makeRadii(isReal?2:5,6), pointBackgroundColor:'#0057AD', fill:true, tension:0.3 },
+      { label:'Visite Fisiche', data:tvs,    borderColor:'#059669', backgroundColor:'rgba(5,150,105,0.07)', borderWidth:2, borderDash:[6,4], pointRadius:makeRadii(isReal?2:4,6), pointBackgroundColor:'#059669', fill:false, tension:0.3 },
+      { label:'Televisite',     data:deltas, borderColor:'#f59e0b', backgroundColor:'transparent', borderWidth:1.5, borderDash:[3,2], pointRadius:makeRadii(isReal?2:3,6), pointBackgroundColor:'#f59e0b', fill:false, tension:0.3 }
+    ];
+    var scales = {
+      x:{ grid:{ color:'#f1f5f9' }, ticks:{ color:'#64748b', font:{ size:11 }, maxTicksLimit: isReal && tvViewMode==='day' ? 31 : undefined } },
+      y:{ grid:{ color:'#f1f5f9' }, ticks:{ color:'#64748b', font:{ size:11 } }, beginAtZero:true }
+    };
+    tvChart = new Chart(canvas.getContext('2d'), {
+      type: 'line',
+      data: { labels: labels, datasets: datasets },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        interaction:{ mode:'index', intersect:false },
+        onClick: function(evt, elements) {
+          if (!isReal || !elements.length) return;
+          var idx = elements[0].index;
+          var key = tvChartKeys[idx];
+          if (tvChartPeriod && tvChartPeriod.key === key) {
+            tvChartPeriod = null;
+          } else {
+            tvChartPeriod = { viewMode: tvViewMode, key: key };
+          }
+          tvUpdatePeriodIndicator();
+          tvRenderTable();
+        },
+        plugins:{
+          legend:{ display:false },
+          tooltip:{
+            backgroundColor:'#0f172a', borderColor:'#e2e8f0', borderWidth:1,
+            titleColor:'#fff', bodyColor:'#94a3b8',
+            callbacks:{ afterBody:function(items){
+              var t=(items[0]&&items[0].parsed.y)||0, tv=(items[2]&&items[2].parsed.y)||0;
+              return [t>0 ? Math.round(tv/t*100)+'% televisite' : ''];
+            }}
+          }
+        },
+        scales: scales
+      }
+    });
+  }
+
+  // ── Table ─────────────────────────────────────────────────────────────────
+  function tvFilterTable() {
+    var q = (document.getElementById('tvSearchInput').value||'').toLowerCase();
+    var f = document.getElementById('tvFilterTele').value;
+    var indiv = tvTableSource().filter(function(v){
+      var m = v.desc_breve.toLowerCase().includes(q)||v.codice.toLowerCase().includes(q)||(v.unita||'').toLowerCase().includes(q);
+      var t = true;
+      if (f==='alta')  t = v.prob_televisita >= 0.6;
+      if (f==='media') t = v.prob_televisita >= 0.4 && v.prob_televisita < 0.6;
+      if (f==='bassa') t = v.prob_televisita < 0.4;
+      return m && t;
+    });
+    if (tvExpandedData !== null) {
+      var byCode = {};
+      indiv.forEach(function(v){ if (!byCode[v.codice]) byCode[v.codice] = []; byCode[v.codice].push(v); });
+      tvFiltered = [];
+      Object.values(byCode).forEach(function(rows) {
+        if (rows.length > 1) {
+          tvFiltered.push(tvBuildAggRow(rows));
+          rows.forEach(function(r){ tvFiltered.push(Object.assign({}, r, {isSub: true})); });
+        } else {
+          tvFiltered.push(rows[0]);
+        }
+      });
+    } else {
+      tvFiltered = indiv;
+    }
+    tvSortAndRender();
+  }
+
+  function tvSortCol(key) {
+    if (tvSortKey===key) tvSortAsc=!tvSortAsc; else { tvSortKey=key; tvSortAsc=false; }
+    document.getElementById('tvSortBy').value='';
+    tvRenderTable();
+  }
+
+  function tvSortAndRender() {
+    var k=document.getElementById('tvSortBy').value;
+    if (k) tvSortKey = k==='vol'?'totale_cumulato':k==='prob'?'prob_televisita':'sat';
+    tvRenderTable();
+  }
+
+  function tvRenderTable() {
+    var hasUnita = tvExpandedData !== null;
+    var uth = document.getElementById('tvThUnita');
+    if (uth) uth.hidden = !hasUnita;
+
+    var topLevel = tvFiltered.filter(function(v){ return !v.isSub; });
+    var subRows  = tvFiltered.filter(function(v){ return  v.isSub; });
+
+    topLevel.sort(function(a,b){
+      var va = tvSortKey==='sat' ? tvSat(a) : (tvSortKey==='unita' ? (a.unita||'') : a[tvSortKey]);
+      var vb = tvSortKey==='sat' ? tvSat(b) : (tvSortKey==='unita' ? (b.unita||'') : b[tvSortKey]);
+      if (typeof va==='string') va=va.toLowerCase();
+      if (typeof vb==='string') vb=vb.toLowerCase();
+      return tvSortAsc ? (va>vb?1:-1) : (va<vb?1:-1);
+    });
+
+    var ordered = [];
+    topLevel.forEach(function(v) {
+      ordered.push(v);
+      if (v.isAggregate) subRows.filter(function(s){ return s.codice===v.codice; }).forEach(function(s){ ordered.push(s); });
+    });
+
+    document.getElementById('tvTableBody').innerHTML = ordered.map(function(v){
+      var sat=tvSat(v), sp=Math.round(sat*100), pp=Math.round(v.prob_televisita*100);
+      var c=tvTvCol(v.prob_televisita), sc=tvSatCol(sat);
+      var rowKey = v.isAggregate ? v.codice : (hasUnita ? v.codice+'|||'+v.unita : v.codice);
+      var esc = rowKey.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      var unitaCell = '';
+      if (hasUnita) {
+        if (v.isAggregate)  unitaCell = '<td style="font-size:11px;color:var(--muted);font-style:italic">'+v.n_unita+' strutture</td>';
+        else if (v.isSub)   unitaCell = '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding-left:20px" title="'+v.unita+'">&#8627; '+tvShortUnit(v.unita||'')+'</td>';
+        else                unitaCell = '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px" title="'+v.unita+'">'+tvShortUnit(v.unita||'')+'</td>';
+      }
+      var rowStyle = v.isAggregate ? 'font-weight:600;background:var(--bg2,#f8fafc)' : (v.isSub ? 'opacity:0.85' : '');
+      return '<tr class="'+(tvSelected===rowKey?'tvsel':'')+'" style="'+rowStyle+'" onclick="tvSelectRow(\''+esc+'\')">'+
+        '<td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+v.desc_breve+'">'+v.desc_breve+'</td>'+
+        unitaCell+
+        '<td>'+tvFmt(v.totale_cumulato)+'</td>'+
+        '<td><div class="tv-pbar"><div class="tv-pfill" style="width:'+pp+'%;background:'+c+'"></div></div><div class="tv-plbl">'+pp+'%</div></td>'+
+        '<td><div class="tv-pbar"><div class="tv-pfill" style="width:'+sp+'%;background:'+sc+'"></div></div><div class="tv-plbl">'+sp+'%</div></td>'+
+        '</tr>';
+    }).join('');
+    tvBuildChart();
+  }
+
+  // ── Detail panel ──────────────────────────────────────────────────────────
+  function tvSelectRow(key) {
+    // Toggle: clicking the already-selected row deselects it
+    if (tvSelected === key) {
+      tvSelected = null;
+      document.getElementById('tvDetailContent').innerHTML =
+        '<div style="text-align:center;padding:40px 0;color:var(--muted);font-size:13px">&#8592; Seleziona una riga dalla tabella</div>';
+      document.getElementById('tvPieContainer').hidden = true;
+      if (tvPieChart) { tvPieChart.destroy(); tvPieChart = null; }
+      tvRenderTable();
+      return;
+    }
+    tvSelected = key;
+    var sepIdx = key.indexOf('|||');
+    var codice = sepIdx >= 0 ? key.slice(0, sepIdx) : key;
+    var unita  = sepIdx >= 0 ? key.slice(sepIdx + 3) : null;
+    var isLive = tvLiveData !== null;
+    var v;
+    // Aggregate row: rebuild from tvExpandedData so we always have fresh weighted values
+    if (unita === null && tvExpandedData !== null) {
+      var subRows = tvExpandedData.filter(function(r){ return r.codice === codice; });
+      v = subRows.length > 1 ? tvBuildAggRow(subRows) : (subRows[0] || null);
+    } else {
+      v = tvTableSource().find(function(r){ return r.codice === codice && (unita === null || r.unita === unita); });
+    }
+    if (!v) return;
+    var pp=Math.round(v.prob_televisita*100);
+    var period = tvFileYear ? String(tvFileYear) : '';
+    var satIni = isLive && v.avg_sat !== undefined ? Math.round(Math.min(1, v.avg_sat) * 100) : null;
+    // "Saturazione con televisita" = col I (avg_media_sat_fis) for both single and aggregate
+    var satConTV = isLive && v.avg_media_sat_fis !== undefined ? Math.round(Math.min(1, v.avg_media_sat_fis) * 100) : null;
+    var nDays = isLive
+      ? (v.isAggregate
+          ? (v.n_days || TV_GG)
+          : (tvDailyRecs.filter(function(r){ return r.codice===codice && r.unita===unita; }).length || TV_GG))
+      : TV_GG;
+    var mgG = (v.totale_cumulato / nDays).toFixed(1);
+    var medico = isLive && !v.isAggregate && v.unita
+      ? '<div class="tv-drow" style="align-items:flex-start"><span style="flex-shrink:0">Medico e Prestaz. Erogante</span><span style="text-align:right;font-size:11px;line-height:1.5">'+tvShortUnit(v.unita)+'</span></div>'
+      : (!isLive ? '<div class="tv-drow" style="align-items:flex-start"><span style="flex-shrink:0">Medico e Prestaz. Erogante</span><span style="text-align:right;font-size:11px;line-height:1.5">'+String(v.n_unita||'—')+'</span></div>' : '');
+    document.getElementById('tvDetailContent').innerHTML =
+      '<div style="padding:2px">'+
+      '<div style="font-size:13px;font-weight:700;margin-bottom:4px;line-height:1.4">'+v.desc_breve+'</div>'+
+      '<div style="font-size:10px;color:var(--muted);margin-bottom:14px;font-family:monospace">'+v.codice+(v.isAggregate ? ' &nbsp;<span style="font-size:10px;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px">'+v.n_unita+' strutture</span>' : '')+'</div>'+
+      '<div class="tv-drow"><span>Volume totale'+(period?' '+period:'')+'</span><span>'+tvFmt(v.totale_cumulato)+'</span></div>'+
+      (isLive ? '<div class="tv-drow"><span>Visite fisiche</span><span style="color:var(--teal)">'+tvFmt(v.totale_fisiche||0)+'</span></div>' : '')+
+      (isLive ? '<div class="tv-drow"><span>Televisite</span><span style="color:#059669">'+tvFmt(v.totale_delta||0)+'</span></div>' : '')+
+      '<div class="tv-drow"><span>Media giornaliera</span><span>'+mgG+'/giorno</span></div>'+
+      '<div class="tv-drow"><span>% Convertite in Televisite</span><span style="color:'+tvTvCol(v.prob_televisita)+';font-weight:600">'+pp+'%</span></div>'+
+      (satIni !== null ? '<div class="tv-drow"><span>Saturazione Iniziale pre-TV</span><span style="color:'+tvSatCol(v.avg_sat)+'">'+satIni+'%</span></div>' : '')+
+      (satConTV !== null ? '<div class="tv-drow"><span>Saturazione con televisita</span><span style="color:'+tvSatCol(satConTV/100)+'">'+satConTV+'%</span></div>' : '')+
+      medico+
+      '</div>';
+    // Pie chart (live data only)
+    var pieContainer = document.getElementById('tvPieContainer');
+    if (tvPieChart) { tvPieChart.destroy(); tvPieChart = null; }
+    if (isLive && (v.totale_fisiche||0) + (v.totale_delta||0) > 0) {
+      pieContainer.hidden = false;
+      var pieCanvas = document.getElementById('tvPieCanvas');
+      tvPieChart = new Chart(pieCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Visite Fisiche','Televisite'],
+          datasets: [{ data: [v.totale_fisiche||0, v.totale_delta||0], backgroundColor: ['#0057AD','#f59e0b'], borderWidth: 0, hoverOffset: 4 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '62%',
+          plugins: {
+            legend: { position:'bottom', labels:{ color:'#64748b', font:{ size:11 }, boxWidth:12, padding:12 } },
+            tooltip: {
+              backgroundColor:'#0f172a', borderColor:'#e2e8f0', borderWidth:1,
+              titleColor:'#fff', bodyColor:'#94a3b8',
+              callbacks: { label: function(ctx) {
+                var tot = v.totale_cumulato||1;
+                return ' '+tvFmt(ctx.parsed)+' ('+Math.round(ctx.parsed/tot*100)+'%)';
+              }}
+            }
+          }
+        }
+      });
+    } else {
+      pieContainer.hidden = true;
+    }
+    tvRenderTable();
+  }
+
+  // ── Saturation panel ──────────────────────────────────────────────────────
+  function tvRenderSatPanel() {
+    if (!document.getElementById('tvSatPanel')) return;
+    var src=tvActiveSource();
+    var hi=src.filter(function(v){return tvSat(v)>=0.85;}).length;
+    var me=src.filter(function(v){var s=tvSat(v);return s>=0.6&&s<0.85;}).length;
+    var lo=src.filter(function(v){return tvSat(v)<0.6;}).length;
+    var tot=src.length;
+    var tSlot=src.reduce(function(a,v){return a+v.max_televisite_gg;},0);
+    var rows=[
+      {label:'🔴 Alta (≥85%)',count:hi,color:'#dc2626',desc:'Poche televisite — alta pressione sulle strutture fisiche'},
+      {label:'🟡 Media (60–84%)',count:me,color:'#d97706',desc:'Saturazione media — margine per incrementare le televisite'},
+      {label:'🟢 Bassa (<60%)',count:lo,color:'#059669',desc:'Alta quota televisite — bassa pressione fisica'}
+    ];
+    document.getElementById('tvSatPanel').innerHTML =
+      '<div style="font-size:12px;color:var(--muted);margin-bottom:12px">Distribuzione saturazione su '+tot+' tipologie</div>'+
+      rows.map(function(r){
+        return '<div style="margin-bottom:12px">'+
+          '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">'+
+            '<span>'+r.label+'</span><span style="color:'+r.color+';font-weight:700">'+r.count+' tipologie</span>'+
+          '</div>'+
+          '<div style="height:6px;background:#e2e8f0;border-radius:3px">'+
+            '<div style="height:100%;width:'+Math.round(r.count/tot*100)+'%;background:'+r.color+';border-radius:3px"></div>'+
+          '</div>'+
+          '<div style="font-size:10px;color:var(--muted);margin-top:2px">'+r.desc+'</div>'+
+        '</div>';
+      }).join('')+
+      '<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:10px;font-size:11px;color:var(--muted)">'+
+        '⚡ Le televisite attive liberano fino a <span style="color:#059669;font-weight:700">'+tvFmt(tSlot)+' slot fisici/giorno</span> di capacità ambulatoriale'+
+      '</div>';
+  }
+
+  // ── Top convertibili ──────────────────────────────────────────────────────
+  function tvRenderTopConv() {
+    /* TODO: populate Top 5 content — hidden for now */
+    // var top=tvActiveSource().slice().sort(function(a,b){return b.max_televisite_gg-a.max_televisite_gg;}).slice(0,8);
+    // if (!top.length) { document.getElementById('tvTopConv').innerHTML='<div style="color:var(--muted);font-size:12px;padding:16px 0">Nessun dato disponibile</div>'; return; }
+    // var mx=top[0].max_televisite_gg || 1;
+    // document.getElementById('tvTopConv').innerHTML=top.map(function(v){
+    //   return '<div class="tv-br" style="cursor:pointer" onclick="tvSelectRow(\''+v.codice.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">'+
+    //     '<div class="tv-brh"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;font-size:11px">'+v.desc_breve+'</span><span style="color:#059669;font-weight:700;margin-left:8px;font-size:11px">+'+v.max_televisite_gg+'/gg</span></div>'+
+    //     '<div class="tv-brt"><div class="tv-brf" style="width:'+Math.round(v.max_televisite_gg/mx*100)+'%;background:#059669;opacity:.8"></div></div>'+
+    //     '</div>';
+    // }).join('');
+  }
+
+  // ── View toggle ───────────────────────────────────────────────────────────
+  function tvSetView(v) {
+    tvViewMode=v;
+    tvChartPeriod=null;
+    tvUpdatePeriodIndicator();
+    var lbl = v==='day'?'giorno':'mese';
+    document.querySelectorAll('.tv-tb').forEach(function(b){b.classList.toggle('on',b.textContent.toLowerCase().includes(lbl));});
+    tvBuildChart();
+  }
+
+  // ── Unit section ─────────────────────────────────────────────────────────
+  function tvHandleFileInput(inp) { if(inp.files[0]) tvProcessUnit(inp.files[0]); }
+
+  function tvExcelSerialToDate(serial) {
+    // Convert Excel date serial to JS Date (UTC, accounts for 1900 leap bug)
+    var ms = Math.round((serial - 25569) * 86400000);
+    var d = new Date(ms);
+    return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  }
+
+  function tvProcessUnit(file) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var wb  = XLSX.read(e.target.result, {type:'array'});
+      // Year from filename (sheet names are month names: January…December)
+      var _ym = file.name.match(/\d{4}/) || (wb.SheetNames[0] || '').match(/\d{4}/);
+      tvFileYear = _ym ? parseInt(_ym[0]) : null;
+      tvFileName = file.name;
+      // Concatenate rows from all sheets — each sheet is one month, same columns
+      var _hdr     = null;
+      var _allRows = [];
+      wb.SheetNames.forEach(function(sn) {
+        var sws   = wb.Sheets[sn];
+        var srows = XLSX.utils.sheet_to_json(sws, {header:1, defval:''});
+        if (!srows.length) return;
+        var shi = 0;
+        for (var si = 0; si < Math.min(6, srows.length); si++) {
+          var sr = srows[si].map(function(c){ return String(c).toLowerCase(); });
+          if (sr.some(function(c){ return c.includes('unit') || c.includes('erogante') || c.includes('prestaz'); })) { shi = si; break; }
+        }
+        if (!_hdr) _hdr = srows[shi];
+        srows.slice(shi + 1).forEach(function(r){ if (r.some(function(c){ return c !== ''; })) _allRows.push(r); });
+      });
+      var rows = _hdr ? [_hdr].concat(_allRows) : _allRows;
+
+      // Find header row (scan first 6 rows)
+      var hi = 0;
+      for (var i = 0; i < Math.min(6, rows.length); i++) {
+        var r = rows[i].map(function(c){ return String(c).toLowerCase(); });
+        if (r.some(function(c){ return c.includes('unit') || c.includes('erogante') || c.includes('prestaz'); })) { hi = i; break; }
+      }
+      var hdr = rows[hi].map(function(c){ return String(c).trim().toLowerCase(); });
+
+      // Column indices
+      var uIdx  = hdr.findIndex(function(h){ return h.includes('unit') || h.includes('erogante'); });
+      var pIdx  = hdr.findIndex(function(h){ return h.includes('prestaz') || h.includes('codice'); });
+      var dIdx  = hdr.findIndex(function(h){ return h === 'data'; });
+      // "totale visite al giorno" but NOT "fisiche"
+      var tIdx  = hdr.findIndex(function(h){ return h.includes('visite al giorno') || (h.includes('totale') && !h.includes('fisich') && !h.includes('erogate')); });
+      if (tIdx < 0) tIdx = hdr.findIndex(function(h){ return h.includes('total') && !h.includes('fisich'); });
+      var fIdx           = hdr.findIndex(function(h){ return h.includes('fisich') && !h.includes('saturaz'); });
+      var satGgIdx       = hdr.findIndex(function(h){ return h.includes('saturaz') && !h.includes('media') && !h.includes('fisich'); });
+      var mediaSatIdx    = hdr.findIndex(function(h){ return h.includes('media') && h.includes('saturaz') && !h.includes('fisich'); });
+      var satFisIdx      = hdr.findIndex(function(h){ return h.includes('saturaz') && h.includes('fisich') && !h.includes('media'); });
+      var mediaSatFisIdx = hdr.findIndex(function(h){ return h.includes('media') && h.includes('saturaz') && h.includes('fisich'); });
+      var deltaJIdx      = hdr.findIndex(function(h){ return h === 'delta'; });
+      function _pct(raw) { var n = Number(raw) || 0; return n > 1 ? n / 100 : n; }
+
+      // ── New daily format: has Data + Totale Visite al Giorno + Fisiche ──
+      var isNewFmt = dIdx >= 0 && tIdx >= 0 && fIdx >= 0;
+
+      if (!isNewFmt) {
+        // ── Old format: Unità · Codice · Totale annuo ──────────────────────
+        var totIdx = hdr.findIndex(function(h){ return h.includes('total') || h.includes('erogate'); });
+        if (uIdx < 0 || pIdx < 0 || totIdx < 0) {
+          alert('Formato non riconosciuto.\nColonne attese: Unità Erogante · Codice Descrizione Prestazione · Totale Prestazioni Erogate');
+          return;
+        }
+        tvUnitData = rows.slice(hi+1).filter(function(r){ return r[uIdx] && r[pIdx]; }).map(function(r) {
+          var raw = String(r[pIdx]).trim();
+          var cm  = raw.match(/^([A-Za-z0-9]+\.[A-Za-z0-9_]+)/);
+          var cod = cm ? cm[1].toUpperCase() : '';
+          var desc = raw.replace(/^[A-Za-z0-9]+\.[A-Za-z0-9_]+\s*/i,'').trim() || raw;
+          var ref  = TV_RAW.find(function(rv){ return rv.codice.toUpperCase() === cod; });
+          var prob = ref ? ref.prob_televisita : null;
+          var tot  = Number(r[totIdx]) || 0;
+          return {unita: String(r[uIdx]).trim(), codice: cod, desc: desc, rawPrest: raw, totale: tot, prob: prob, conv: prob !== null ? Math.round(tot * prob) : null};
+        }).filter(function(r){ return r.totale > 0; });
+        tvUnitFilt = tvUnitData.slice();
+        tvLiveData  = null;
+        tvDailyRecs = [];
+
+      } else {
+        // ── New daily format ───────────────────────────────────────────────
+        var dataRows = rows.slice(hi+1).filter(function(r){ return r[uIdx] && r[pIdx]; });
+        var daily       = [];
+        var byPrest     = {};
+        var byPrestUnit = {};
+        var unitMap     = {};
+
+        dataRows.forEach(function(r) {
+          var unita   = String(r[uIdx]).trim();
+          var prest   = String(r[pIdx]).trim();
+          var cm      = prest.match(/^([A-Za-z0-9]+\.[A-Za-z0-9_]+)/);
+          var cod     = cm ? cm[1].toUpperCase() : '';
+          var desc    = prest.replace(/^[A-Za-z0-9]+\.[A-Za-z0-9_]+\s*/i,'').trim() || prest;
+          var rawDate = r[dIdx];
+          var jsDate  = null;
+          if (typeof rawDate === 'number' && rawDate > 0) {
+            jsDate = tvExcelSerialToDate(rawDate);
+          } else if (typeof rawDate === 'string' && rawDate) {
+            var p = rawDate.split('/');
+            jsDate = p.length === 3 ? new Date(p[2], p[1]-1, p[0]) : new Date(rawDate);
+          }
+          var totale  = Number(r[tIdx]) || 0;
+          var fisiche = Number(r[fIdx]) || 0;
+          var delta   = deltaJIdx >= 0 && r[deltaJIdx] !== '' ? (Number(r[deltaJIdx]) || (totale - fisiche)) : (totale - fisiche);
+          var satGg       = _pct(satGgIdx >= 0       ? r[satGgIdx]       : 0);
+          var mediaSat    = _pct(mediaSatIdx >= 0    ? r[mediaSatIdx]    : 0);
+          var satFis      = _pct(satFisIdx >= 0      ? r[satFisIdx]      : 0);
+          var mediaSatFis = _pct(mediaSatFisIdx >= 0 ? r[mediaSatFisIdx] : 0);
+
+          var rec = {unita: unita, codice: cod, desc: desc, rawPrest: prest, jsDate: jsDate, totale: totale, fisiche: fisiche, delta: delta, sat_gg: satGg, media_sat: mediaSat, sat_fis: satFis, media_sat_fis: mediaSatFis};
+          daily.push(rec);
+
+          // Aggregate by prestazione
+          if (!byPrest[cod]) byPrest[cod] = {codice: cod, desc_breve: desc, totale_cumulato: 0, fisiche: 0, delta: 0, n_unita: new Set(), max_daily: 0, max_delta_daily: 0, n_days: 0, sum_sat_gg: 0, sum_media_sat: 0, sum_sat_fis: 0, sum_media_sat_fis: 0};
+          var pe = byPrest[cod];
+          pe.totale_cumulato  += totale;
+          pe.fisiche          += fisiche;
+          pe.delta            += delta;
+          pe.n_unita.add(unita);
+          pe.max_daily       = Math.max(pe.max_daily, totale);
+          pe.max_delta_daily = Math.max(pe.max_delta_daily, delta);
+          pe.n_days          += 1;
+          pe.sum_sat_gg        += satGg;
+          pe.sum_media_sat     += mediaSat;
+          pe.sum_sat_fis       += satFis;
+          pe.sum_media_sat_fis += mediaSatFis;
+
+          // Aggregate by (codice, unita)
+          var uk2 = cod + '|||' + unita;
+          if (!byPrestUnit[uk2]) byPrestUnit[uk2] = {codice: cod, unita: unita, desc_breve: desc, totale_cumulato: 0, fisiche: 0, delta: 0, max_daily: 0, max_delta_daily: 0, n_days: 0, sum_sat_gg: 0, sum_media_sat: 0};
+          var pue = byPrestUnit[uk2];
+          pue.totale_cumulato += totale; pue.fisiche += fisiche; pue.delta += delta;
+          pue.max_daily = Math.max(pue.max_daily, totale); pue.max_delta_daily = Math.max(pue.max_delta_daily, delta);
+          pue.n_days++; pue.sum_sat_gg += satGg; pue.sum_media_sat += mediaSat;
+
+          // Aggregate for unit table
+          var uk = unita + '|||' + cod;
+          if (!unitMap[uk]) unitMap[uk] = {unita: unita, codice: cod, desc: desc, rawPrest: prest, totale: 0};
+          unitMap[uk].totale += totale;
+        });
+
+        tvDailyRecs = daily;
+
+        tvLiveData = Object.values(byPrest).map(function(v) {
+          var prob    = v.totale_cumulato > 0 ? v.delta / v.totale_cumulato : 0;
+          var n       = v.n_days || 1;
+          var avgDai  = v.totale_cumulato / n;
+          // Prefer Excel's pre-computed monthly avg saturation (col F) when present;
+          // fall back to fisiche/totale fraction.
+          var avgSat  = v.sum_media_sat > 0
+            ? v.sum_media_sat / n
+            : (v.totale_cumulato > 0 ? v.fisiche / v.totale_cumulato : 0);
+          return {
+            codice:            v.codice,
+            desc_breve:        v.desc_breve,
+            totale_cumulato:   v.totale_cumulato,
+            totale_fisiche:    v.fisiche,
+            totale_delta:      v.delta,
+            n_unita:           v.n_unita.size,
+            unita_list:        Array.from(v.n_unita),
+            max_gg_stimato:    v.max_daily || 1,
+            max_televisite_gg: v.max_delta_daily || Math.round((v.max_daily || 0) * prob),
+            prob_televisita:   prob,
+            avg_sat:           avgSat,
+            avg_sat_fis:       v.sum_sat_fis > 0       ? v.sum_sat_fis / n       : 0,
+            avg_media_sat_fis: v.sum_media_sat_fis > 0 ? v.sum_media_sat_fis / n : 0,
+          };
+        }).filter(function(v){ return v.totale_cumulato > 0; });
+
+        tvBuildExpandedFromRecs(tvDailyRecs);
+
+        tvUnitData = Object.values(unitMap).map(function(v) {
+          var lv   = tvLiveData.find(function(l){ return l.codice === v.codice; });
+          var prob = lv ? lv.prob_televisita : null;
+          return {unita: v.unita, codice: v.codice, desc: v.desc, rawPrest: v.rawPrest, totale: v.totale, prob: prob, conv: prob !== null ? Math.round(v.totale * prob) : null};
+        });
+        tvUnitFilt = tvUnitData.slice();
+      }
+
+      // ── Update strip ──
+      var nRows = isNewFmt ? tvDailyRecs.length : tvUnitData.length;
+      document.getElementById('tvUploadIdle').style.display  = 'none';
+      document.getElementById('tvUploadLoaded').style.display = 'flex';
+      document.getElementById('tvUnitFileLabel').textContent  = file.name;
+      document.getElementById('tvUnitRowCount').textContent   = tvFmt(nRows) + ' righe';
+      // ── Show/hide panels ──
+      document.getElementById('tvTopConvPanel').hidden      = true;
+      document.getElementById('tvUnitTopConvPanel').hidden  = false;
+
+      // ── Refresh main panels with uploaded data ──
+      tvRenderKPI();
+      tvFilterTable();     // builds aggregate rows + calls tvRenderTable + tvBuildChart
+      tvRenderTopConv();
+
+      // ── Refresh unit panels ──
+      tvRenderUnitTable();
+      tvRenderUnitSide();
+      tvSaveState();
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function tvResetUnit() {
+    tvUnitData = []; tvUnitFilt = [];
+    tvLiveData = null; tvExpandedData = null; tvDailyRecs = [];
+    tvFileYear = null; tvFileName = null;
+    try { localStorage.removeItem(TV_STORAGE_KEY); } catch(e) {}
+    document.getElementById('tvFileInput').value = '';
+    document.getElementById('tvUploadIdle').style.display   = 'flex';
+    document.getElementById('tvUploadLoaded').style.display = 'none';
+    document.getElementById('tvTopConvPanel').hidden      = true;
+    document.getElementById('tvUnitTopConvPanel').hidden  = true;
+    tvFiltered = [];
+    tvRenderEmptyState();
+  }
+
+  function tvFilterUnitTable() {
+    var q=(document.getElementById('tvUnitSearch').value||'').toLowerCase();
+    var f=document.getElementById('tvUnitFilterTV').value;
+    tvUnitFilt=tvUnitData.filter(function(r){
+      var m=r.unita.toLowerCase().includes(q)||r.desc.toLowerCase().includes(q)||r.codice.toLowerCase().includes(q);
+      var t=true;
+      if(f==='alta')  t=r.prob!==null&&r.prob>=0.6;
+      if(f==='media') t=r.prob!==null&&r.prob>=0.4&&r.prob<0.6;
+      if(f==='bassa') t=r.prob!==null&&r.prob<0.4;
+      if(f==='nd')    t=r.prob===null;
+      return m&&t;
+    });
+    tvUnitSortAndRender();
+  }
+
+  function tvUnitSortCol(key) {
+    if(tvUSortKey===key) tvUSortAsc=!tvUSortAsc; else {tvUSortKey=key;tvUSortAsc=key==='unita';}
+    document.getElementById('tvUnitSortSel').value='';
+    tvRenderUnitTable();
+  }
+
+  function tvUnitSortAndRender() {
+    var k=document.getElementById('tvUnitSortSel').value;
+    if(k) tvUSortKey=k;
+    tvRenderUnitTable();
+  }
+
+  function tvRenderUnitTable() {
+    if (!document.getElementById('tvUnitTableBody')) return;
+    var sorted=tvUnitFilt.slice().sort(function(a,b){
+      var va=a[tvUSortKey]!=null?a[tvUSortKey]:(tvUSortAsc?'￿':-1);
+      var vb=b[tvUSortKey]!=null?b[tvUSortKey]:(tvUSortAsc?'￿':-1);
+      if(typeof va==='string') va=va.toLowerCase();
+      if(typeof vb==='string') vb=vb.toLowerCase();
+      return tvUSortAsc?(va>vb?1:-1):(va<vb?1:-1);
+    });
+    document.getElementById('tvUnitRowCount2').textContent=tvFmt(sorted.length)+' righe';
+    document.getElementById('tvUnitTableBody').innerHTML=sorted.map(function(r){
+      var pp=r.prob!==null?Math.round(r.prob*100):null;
+      var c=r.prob!==null?tvTvCol(r.prob):'var(--muted)';
+      var parts=r.unita.split(' - ');
+      var sh=parts.length>2?parts.slice(-2).join(' · '):r.unita;
+      return '<tr>'+
+        '<td title="'+r.unita+'"><span class="tv-utag">'+sh+'</span></td>'+
+        '<td style="max-width:200px">'+
+          '<div style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+r.rawPrest+'">'+r.desc+'</div>'+
+          '<div style="font-size:10px;color:var(--muted);font-family:monospace">'+r.codice+'</div>'+
+        '</td>'+
+        '<td style="font-weight:600">'+tvFmt(r.totale)+'</td>'+
+        '<td>'+(pp!==null?'<div class="tv-pbar"><div class="tv-pfill" style="width:'+pp+'%;background:'+c+'"></div></div><div class="tv-plbl">'+pp+'%</div>':'<span style="color:var(--muted);font-size:11px">—</span>')+'</td>'+
+        '<td style="color:#059669;font-weight:600">'+(r.conv!==null?tvFmt(r.conv):'—')+'</td>'+
+        '</tr>';
+    }).join('');
+  }
+
+  function tvRenderUnitKPI() {
+    var totE=tvUnitData.reduce(function(a,r){return a+r.totale;},0);
+    var totC=tvUnitData.filter(function(r){return r.conv!==null;}).reduce(function(a,r){return a+r.conv;},0);
+    var uU=new Set(tvUnitData.map(function(r){return r.unita;})).size;
+    var uP=new Set(tvUnitData.map(function(r){return r.codice;})).size;
+    var pC=totE>0?Math.round(totC/totE*100):0;
+    var cl=tvUnitData.filter(function(r){return r.prob!==null;}).length;
+    var pCl=tvUnitData.length>0?Math.round(cl/tvUnitData.length*100):0;
+    document.getElementById('tvUnitKpiRow').innerHTML=
+      '<div class="tv-kpi"><div class="lbl">Prestazioni totali</div><div class="val">'+tvFmt(totE)+'</div><div class="sub">'+tvFmt(tvUnitData.length)+' righe</div></div>'+
+      '<div class="tv-kpi"><div class="lbl">Unità eroganti</div><div class="val">'+tvFmt(uU)+'</div><div class="sub">ambulatori/medici</div></div>'+
+      '<div class="tv-kpi"><div class="lbl">Tipologie prestazione</div><div class="val">'+tvFmt(uP)+'</div><div class="sub">codici distinti</div></div>'+
+      '<div class="tv-kpi g"><div class="lbl">Convertibili televisita</div><div class="val">'+tvFmt(totC)+'</div><div class="sub">'+pC+'% del totale</div></div>'+
+      '<div class="tv-kpi '+(pCl<80?'a':'')+'"><div class="lbl">Codici classificati</div><div class="val">'+pCl+'%</div><div class="sub">'+tvFmt(cl)+' su '+tvFmt(tvUnitData.length)+'</div></div>';
+  }
+
+  function tvRenderUnitSide() {
+
+    var byP={};
+    tvUnitData.forEach(function(r){
+      if(!byP[r.codice]) byP[r.codice]={desc:r.desc,totale:0,conv:0};
+      byP[r.codice].totale+=r.totale;
+      if(r.conv!==null) byP[r.codice].conv+=r.conv;
+    });
+    // TODO: populate Top 5 content — hidden for now
+    // var topC=Object.entries(byP).filter(function(e){return e[1].conv>0;}).sort(function(a,b){return b[1].conv-a[1].conv;}).slice(0,5);
+    // var mxC=topC.length?topC[0][1].conv:1;
+    // document.getElementById('tvUnitTopConv').innerHTML=topC.map(function(e){
+    //   var v=e[1];
+    //   return '<div class="tv-br">'+
+    //     '<div class="tv-brh"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px;font-size:11px">'+v.desc+'</span><span style="color:#059669;font-weight:700;margin-left:8px;font-size:11px">+'+tvFmt(v.conv)+'</span></div>'+
+    //     '<div class="tv-brt"><div class="tv-brf" style="width:'+Math.round(v.conv/mxC*100)+'%;background:#059669;opacity:.8"></div></div>'+
+    //     '</div>';
+    // }).join('');
+  }
+
+  // ── Proiezioni Televisita ──────────────────────────────────────────────────
+  var prjUploadedData   = {};   // { year: { total, controllo, byPrest } }
+  var prjYearMap        = null;
+  var prjProjected      = null; // { 2026: {total, controllo}, 2027: {total, controllo} }
+  var prjAllYears       = [];   // [...histYears, 2026, 2027]
+  var prjChartInst      = null;
+  var prjTrendChartInst = null;
+  var prjCapChartInst   = null;
+  var PRJ_FROM_YEAR = 2026;
+  var PRJ_TO_YEAR   = 2030;
+
+  // Fraction of projected controllo that converts to televisite
+  function prjTvRate(year) {
+    if (year === PRJ_FROM_YEAR) return 0.15;
+    if (year > PRJ_FROM_YEAR)   return 0.30;
+    return 0;
+  }
+
+  function prjFmt(n) { return Number(n).toLocaleString('it-IT'); }
+
+  // Ordinary least-squares linear regression; returns a predictor f(x).
+  function prjLinReg(xs, ys) {
+    var n = xs.length;
+    if (n < 2) return function(x) { return Math.max(0, ys[0] || 0); };
+    var sx=0, sy=0, sxy=0, sx2=0;
+    for (var i=0;i<n;i++){sx+=xs[i];sy+=ys[i];sxy+=xs[i]*ys[i];sx2+=xs[i]*xs[i];}
+    var denom = n*sx2 - sx*sx;
+    if (denom === 0) return function() { return Math.round(sy/n); };
+    var m = (n*sxy - sx*sy) / denom;
+    var b = (sy - m*sx) / n;
+    return function(x) { return Math.max(0, Math.round(m*x + b)); };
+  }
+
+  function prjBuildYearMap() {
+    prjYearMap = prjUploadedData;
+  }
+
+  // Project all visit types for PRJ_FROM_YEAR … PRJ_TO_YEAR:
+  //   controllo — linear regression on historical controllo (same growth type as total)
+  //   televisite — fraction of projected controllo (15% in 2026, 30% from 2027)
+  //   total — linear regression on historical total
+  //   altre — max(0, total - controllo), prima visita folded in
+  function prjProject() {
+    var histYears = Object.keys(prjYearMap).map(Number)
+      .filter(function(y){ return y < PRJ_FROM_YEAR; }).sort();
+    var projYears = [];
+    for (var _py = PRJ_FROM_YEAR; _py <= PRJ_TO_YEAR; _py++) projYears.push(_py);
+    prjAllYears = histYears.concat(projYears);
+
+    prjProjected = {};
+
+    if (histYears.length < 2) {
+      var lastH = histYears.length ? prjYearMap[histYears[histYears.length - 1]] : { total: 0, controllo: 0 };
+      projYears.forEach(function(y) {
+        var ctrl = lastH.controllo;
+        var tv   = Math.round(ctrl * prjTvRate(y));
+        prjProjected[y] = { controllo: ctrl, televisite: tv, total: lastH.total, altre: Math.max(0, lastH.total - ctrl) };
+      });
+      return;
+    }
+
+    var totals     = histYears.map(function(y){ return prjYearMap[y].total; });
+    var controllos = histYears.map(function(y){ return prjYearMap[y].controllo; });
+    var fitT = prjLinReg(histYears, totals);
+    var fitC = prjLinReg(histYears, controllos);
+
+    projYears.forEach(function(y) {
+      var tot   = fitT(y);
+      var ctrl  = Math.min(fitC(y), tot);
+      var tv    = Math.round(ctrl * prjTvRate(y));
+      var altre = tot - ctrl;
+      prjProjected[y] = { controllo: ctrl, televisite: tv, total: tot, altre: altre };
+    });
+  }
+
+  function prjInit() {
+    if (!Object.keys(prjUploadedData).length) {
+      document.getElementById('prjEmpty').style.display = 'block';
+      document.getElementById('prjChartWrap').style.display = 'none';
+      document.getElementById('prjTablePanel').hidden = true;
+      document.getElementById('prjTrendPanel').hidden = true;
+      document.getElementById('prjCapPanel').hidden = true;
+      document.getElementById('prjKpiRow').innerHTML = '';
+      document.getElementById('prjRowCount').textContent = '';
+      document.getElementById('prjMainLegend').innerHTML = '';
+      document.getElementById('prjTrendLegend').innerHTML = '';
+      document.getElementById('prjCapLegend').innerHTML = '';
+      return;
+    }
+    prjBuildYearMap();
+    prjProject();
+    var histYears = prjAllYears.filter(function(y){ return y < PRJ_FROM_YEAR; });
+    var histTotal = histYears.reduce(function(s,y){ return s + prjYearMap[y].total; }, 0);
+    document.getElementById('prjRowCount').textContent =
+      histYears.length + ' ann' + (histYears.length === 1 ? 'o' : 'i') +
+      ' · ' + histTotal.toLocaleString('it-IT') + ' visite storiche';
+    prjRenderKPI();
+    prjBuildChart();
+    prjRenderTable();
+    prjBuildTrendChart();
+    prjBuildCapacityChart();
+  }
+
+  function prjRenderKPI() {
+    var histYears      = prjAllYears.filter(function(y){ return y < PRJ_FROM_YEAR; });
+    var latestHistYear = histYears[histYears.length - 1];
+    var prevHistYear   = histYears.length > 1 ? histYears[histYears.length - 2] : null;
+    var ym     = prjYearMap[latestHistYear];
+    var ymPrev = prevHistYear ? prjYearMap[prevHistYear] : null;
+
+    var growthTxt = '';
+    if (ymPrev && ymPrev.total > 0) {
+      var pct = (ym.total - ymPrev.total) / ymPrev.total * 100;
+      growthTxt = (pct >= 0 ? '▲ +' : '▼ ') + Math.abs(pct).toFixed(1) + '% vs ' + prevHistYear;
+    }
+    var pctCtrl = ym.total > 0 ? (ym.controllo / ym.total * 100).toFixed(1) : '0';
+    var growthCtrlTxt = '';
+    if (ymPrev && ymPrev.controllo > 0) {
+      var pctC = (ym.controllo - ymPrev.controllo) / ymPrev.controllo * 100;
+      growthCtrlTxt = (pctC >= 0 ? '▲ +' : '▼ ') + Math.abs(pctC).toFixed(1) + '% vs ' + prevHistYear;
+    }
+
+    var tv2026   = prjProjected[PRJ_FROM_YEAR].televisite;
+    var tvLast   = prjProjected[PRJ_TO_YEAR].televisite;
+    var ctrl2026 = prjProjected[PRJ_FROM_YEAR].controllo;
+    var ctrlLast = prjProjected[PRJ_TO_YEAR].controllo;
+    var _kpyrs = []; for (var _ky = PRJ_FROM_YEAR; _ky <= PRJ_TO_YEAR; _ky++) _kpyrs.push(_ky);
+    var tvCumul  = _kpyrs.reduce(function(s, y) { return s + prjProjected[y].televisite; }, 0);
+
+    var kpis = [
+      { cls: '',  lbl: 'Visite totali ' + latestHistYear,                    val: prjFmt(ym.total),    sub: growthTxt || '—' },
+      { cls: 'g', lbl: 'Visite di controllo ' + latestHistYear,              val: prjFmt(ym.controllo),sub: pctCtrl + '% del totale' + (growthCtrlTxt ? ' · ' + growthCtrlTxt : '') },
+      { cls: 'a', lbl: 'Televisite proiezione 2026',                         val: prjFmt(tv2026),      sub: '15% di ' + prjFmt(ctrl2026) + ' controllo (proiezione 2026)' },
+      { cls: 'a', lbl: 'Televisite proiezione ' + PRJ_TO_YEAR,               val: prjFmt(tvLast),      sub: '30% di ' + prjFmt(ctrlLast) + ' controllo (proiezione ' + PRJ_TO_YEAR + ')' },
+      { cls: 'a', lbl: 'Televisite cumulative ' + PRJ_FROM_YEAR + '–' + PRJ_TO_YEAR, val: prjFmt(tvCumul),
+        sub: 'Totale televisite nelle proiezioni ' + PRJ_FROM_YEAR + '–' + PRJ_TO_YEAR },
+    ];
+
+    document.getElementById('prjKpiRow').innerHTML = kpis.map(function(k) {
+      return '<div class="tv-kpi ' + k.cls + '">' +
+        '<div class="lbl">' + k.lbl + '</div>' +
+        '<div class="val">' + k.val + '</div>' +
+        '<div class="sub">' + k.sub + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  // Create a diagonal-stripe canvas pattern once and cache it.
+  function prjStripePattern(solidColor, bgColor) {
+    var c = document.createElement('canvas'); c.width=8; c.height=8;
+    var g = c.getContext('2d');
+    g.fillStyle = bgColor; g.fillRect(0,0,8,8);
+    g.strokeStyle = solidColor; g.lineWidth = 2;
+    [[0,8,8,0],[-4,8,4,0],[4,8,12,0]].forEach(function(l){
+      g.beginPath(); g.moveTo(l[0],l[1]); g.lineTo(l[2],l[3]); g.stroke();
+    });
+    return g.createPattern(c,'repeat');
+  }
+
+  function prjBuildChart() {
+    if (prjChartInst) { prjChartInst.destroy(); prjChartInst = null; }
+
+    var labels = prjAllYears.map(String);
+
+    // Pre-build stripe patterns for projected series
+    var blueStripe  = prjStripePattern('rgba(42,120,214,0.90)', 'rgba(42,120,214,0.14)');
+    var greenStripe = prjStripePattern('rgba(27,175,122,0.90)', 'rgba(27,175,122,0.14)');
+    var amberStripe = prjStripePattern('rgba(237,161,0,0.90)',  'rgba(237,161,0,0.14)');
+
+    function bgFor(solid, stripe) {
+      return function(ctx) {
+        return prjAllYears[ctx.dataIndex] >= PRJ_FROM_YEAR ? stripe : solid;
+      };
+    }
+    function borderFor(color) {
+      return function(ctx) { return color; };
+    }
+    function borderWidthFor() {
+      return function(ctx) { return prjAllYears[ctx.dataIndex] >= PRJ_FROM_YEAR ? 1.5 : 1; };
+    }
+
+    // Total: historical actual + projected via regression
+    var totalData      = prjAllYears.map(function(y){ return y < PRJ_FROM_YEAR ? prjYearMap[y].total : prjProjected[y].total; });
+    // Controllo: historical actual + projected via regression (stripe for projected bars)
+    var controlloData  = prjAllYears.map(function(y){ return y < PRJ_FROM_YEAR ? prjYearMap[y].controllo : prjProjected[y].controllo; });
+    // Televisite: projected only (15%/30% of projected controllo)
+    var televisiteData = prjAllYears.map(function(y){ return y >= PRJ_FROM_YEAR ? prjProjected[y].televisite : null; });
+
+    // Inline plugin: dashed vertical separator + "Storico | Proiezione →" labels
+    var sepPlugin = {
+      id: 'prjSep',
+      afterDraw: function(chart) {
+        var xScale = chart.scales.x;
+        var idxLast = labels.indexOf(String(PRJ_FROM_YEAR - 1));
+        var idxFirst = labels.indexOf(String(PRJ_FROM_YEAR));
+        if (idxLast < 0 || idxFirst < 0) return;
+        var x1   = xScale.getPixelForValue(idxLast);
+        var x2   = xScale.getPixelForValue(idxFirst);
+        var xMid = (x1 + x2) / 2;
+        var top  = chart.chartArea.top;
+        var bot  = chart.chartArea.bottom;
+        var c    = chart.ctx;
+        c.save();
+        c.setLineDash([4,4]);
+        c.strokeStyle = 'rgba(137,135,129,0.5)';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(xMid, top - 18); c.lineTo(xMid, bot); c.stroke();
+        c.setLineDash([]);
+        c.font = '600 10px system-ui,-apple-system,sans-serif';
+        c.fillStyle = '#898781';
+        c.textAlign = 'right';
+        c.fillText('Storico', xMid - 8, top - 22);
+        c.textAlign = 'left';
+        c.fillText('Proiezione →', xMid + 8, top - 22);
+        c.restore();
+      }
+    };
+
+    document.getElementById('prjEmpty').style.display = 'none';
+    document.getElementById('prjChartWrap').style.display = 'block';
+
+    // Populate legend with live numbers from the latest historical year
+    (function() {
+      var hYrs = prjAllYears.filter(function(y){ return y < PRJ_FROM_YEAR; });
+      var lY = hYrs.length ? hYrs[hYrs.length - 1] : null;
+      var lH = lY ? prjYearMap[lY] : { total: 0, controllo: 0 };
+      var tvPct = lH.total > 0 ? (lH.controllo / lH.total * 100).toFixed(1) : '0';
+      var tvLastN = prjProjected[PRJ_TO_YEAR].televisite;
+      function legendSq(color, label, val, note) {
+        return '<span style="display:inline-flex;align-items:center;gap:5px">' +
+          '<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + color + ';flex-shrink:0"></span>' +
+          '<span>' + label + '</span>' +
+          (val !== null ? '<strong style="color:var(--ink);font-variant-numeric:tabular-nums">' + prjFmt(val) + '</strong>' : '') +
+          (note ? '<span style="color:var(--muted)">(' + note + ')</span>' : '') +
+          '</span>';
+      }
+      document.getElementById('prjMainLegend').innerHTML = [
+        legendSq('#2a78d6', 'Visite totali', lH.total, lY ? String(lY) : null),
+        legendSq('#1baf7a', 'Visite di controllo', lH.controllo, tvPct + '% del totale · ' + (lY || '')),
+        legendSq('#eda100', 'Televisite', tvLastN, 'proiezione ' + PRJ_TO_YEAR + ' · 30% controllo'),
+      ].join('');
+    }());
+
+    var chartCtx = document.getElementById('prjMainChart').getContext('2d');
+    prjChartInst = new Chart(chartCtx, {
+      type: 'bar',
+      plugins: [sepPlugin],
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Visite totali',
+            data: totalData,
+            backgroundColor: bgFor('rgba(42,120,214,0.85)', blueStripe),
+            borderColor: borderFor('#2a78d6'),
+            borderWidth: borderWidthFor(),
+            borderRadius: 6, borderSkipped: 'bottom'
+          },
+          {
+            label: 'Visite di controllo',
+            data: controlloData,
+            backgroundColor: function(ctx) {
+              return prjAllYears[ctx.dataIndex] >= PRJ_FROM_YEAR ? greenStripe : 'rgba(27,175,122,0.85)';
+            },
+            borderColor: '#1baf7a',
+            borderWidth: function(ctx) { return prjAllYears[ctx.dataIndex] >= PRJ_FROM_YEAR ? 1.5 : 1; },
+            borderRadius: function(ctx) { return prjAllYears[ctx.dataIndex] >= PRJ_FROM_YEAR ? 0 : 6; },
+            borderSkipped: 'bottom'
+          },
+          {
+            label: 'Televisite',
+            data: televisiteData,
+            backgroundColor: amberStripe,
+            borderColor: '#eda100',
+            borderWidth: 1.5,
+            borderRadius: 0, borderSkipped: 'bottom'
+          },
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 32 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                if (ctx.raw === null || ctx.raw === undefined) return null;
+                var proj = prjAllYears[ctx.dataIndex] >= PRJ_FROM_YEAR ? ' (proiezione)' : '';
+                return ' ' + ctx.dataset.label + ': ' + prjFmt(ctx.raw) + proj;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 12, family: 'system-ui,-apple-system,sans-serif' }, color: '#898781' } },
+          y: {
+            grid: { color: '#e1e0d9' },
+            border: { display: false },
+            ticks: { font: { size: 11, family: 'system-ui,-apple-system,sans-serif' }, color: '#898781', callback: function(v) { return prjFmt(v); } }
+          }
+        }
+      }
+    });
+  }
+
+  function prjRenderTable() {
+    var histYears      = prjAllYears.filter(function(y){ return y < PRJ_FROM_YEAR; });
+    var latestHistYear = histYears[histYears.length - 1];
+    var latestHist     = prjYearMap[latestHistYear];
+
+    var projYearsTab = [];
+    for (var _pt2 = PRJ_FROM_YEAR; _pt2 <= PRJ_TO_YEAR; _pt2++) projYearsTab.push(_pt2);
+
+    var allPrest = {};
+    histYears.forEach(function(y) {
+      Object.keys(prjYearMap[y].byPrest).forEach(function(p) {
+        if (!allPrest[p]) allPrest[p] = { isControllo: false };
+        if (prjYearMap[y].byPrest[p].isControllo) allPrest[p].isControllo = true;
+      });
+    });
+
+    var sorted = Object.keys(allPrest).sort(function(a, b) {
+      var aV = latestHist.byPrest[a] ? latestHist.byPrest[a].total : 0;
+      var bV = latestHist.byPrest[b] ? latestHist.byPrest[b].total : 0;
+      return bV - aV;
+    });
+
+    var lastCtrlTotal = latestHist.controllo || 1;
+
+    document.getElementById('prjTableHead').innerHTML =
+      '<tr>' +
+      '<th style="text-align:left;min-width:240px">Prestazione</th>' +
+      '<th style="text-align:center;width:100px">Tipo</th>' +
+      histYears.map(function(y){ return '<th style="text-align:right;width:90px">' + y + '</th>'; }).join('') +
+      projYearsTab.map(function(y){
+        return '<th style="text-align:right;width:100px;color:#1baf7a">Ctrl ' + y + '</th>' +
+               '<th style="text-align:right;width:100px;color:#d97706">TV ' + y + '</th>';
+      }).join('') +
+      '</tr>';
+
+    // Largest-remainder distribution so per-row ctrl/TV sums match KPI totals exactly.
+    function lrDist(shares, total) {
+      if (total <= 0) return shares.map(function() { return 0; });
+      var exact  = shares.map(function(s) { return s * total; });
+      var floors = exact.map(Math.floor);
+      var rem    = total - floors.reduce(function(a, b) { return a + b; }, 0);
+      var order  = exact.map(function(_, i) { return i; })
+        .sort(function(a, b) { return (exact[b] - floors[b]) - (exact[a] - floors[a]); });
+      for (var _k = 0; _k < rem; _k++) floors[order[_k]]++;
+      return floors;
+    }
+
+    var visibleRows   = sorted.slice(0, 150);
+    var ctrlVisible   = visibleRows.filter(function(p) { return allPrest[p].isControllo; });
+    var ctrlSharesArr = ctrlVisible.map(function(p) {
+      return (latestHist.byPrest[p] ? latestHist.byPrest[p].total : 0) / lastCtrlTotal;
+    });
+
+    var lrCtrl = {}, lrTv = {};
+    projYearsTab.forEach(function(y) {
+      var cDist = lrDist(ctrlSharesArr, prjProjected[y].controllo);
+      var tDist = lrDist(ctrlSharesArr, prjProjected[y].televisite);
+      lrCtrl[y] = {}; lrTv[y] = {};
+      ctrlVisible.forEach(function(p, i) { lrCtrl[y][p] = cDist[i]; lrTv[y][p] = tDist[i]; });
+    });
+
+    var rowsHtml = visibleRows.map(function(p) {
+      var isCtrl = allPrest[p].isControllo;
+      var badge = isCtrl
+        ? '<span style="background:#d1fae5;color:#065f46;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:600">Controllo</span>'
+        : '<span style="background:#f3f4f6;color:#374151;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:600">Altra</span>';
+
+      return '<tr>' +
+        '<td style="font-size:12px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + p.replace(/"/g,'&quot;') + '">' + p + '</td>' +
+        '<td style="text-align:center">' + badge + '</td>' +
+        histYears.map(function(y) {
+          var v = prjYearMap[y].byPrest[p] ? prjYearMap[y].byPrest[p].total : 0;
+          return '<td style="text-align:right;font-variant-numeric:tabular-nums">' + (v > 0 ? prjFmt(v) : '<span style="color:var(--muted)">—</span>') + '</td>';
+        }).join('') +
+        projYearsTab.map(function(y) {
+          if (!isCtrl) {
+            return '<td style="text-align:right;color:var(--muted)">—</td>' +
+                   '<td style="text-align:right;color:var(--muted)">—</td>';
+          }
+          var ctrl = lrCtrl[y][p] || 0;
+          var tv   = lrTv[y][p]   || 0;
+          return '<td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#1baf7a">' + prjFmt(ctrl) + '</td>' +
+                 '<td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#d97706">' + (tv > 0 ? prjFmt(tv) : '—') + '</td>';
+        }).join('') +
+        '</tr>';
+    }).join('');
+
+    var footerHtml = '<tr style="font-weight:700;border-top:2px solid var(--border);background:var(--surface-2,#f9f9f8)">' +
+      '<td style="font-size:12px">Totale</td><td></td>' +
+      histYears.map(function(y) {
+        return '<td style="text-align:right;font-variant-numeric:tabular-nums">' + prjFmt(prjYearMap[y].total) + '</td>';
+      }).join('') +
+      projYearsTab.map(function(y) {
+        return '<td style="text-align:right;font-variant-numeric:tabular-nums;color:#1baf7a">' + prjFmt(prjProjected[y].controllo) + '</td>' +
+               '<td style="text-align:right;font-variant-numeric:tabular-nums;color:#d97706">' + prjFmt(prjProjected[y].televisite) + '</td>';
+      }).join('') +
+      '</tr>';
+
+    document.getElementById('prjTableBody').innerHTML = rowsHtml + footerHtml;
+
+    document.getElementById('prjTablePanel').hidden = false;
+  }
+
+  // ── PRJ Excel parsing ─────────────────────────────────────────────────────
+  function prjParseFile(file) {
+    return new Promise(function(resolve, reject) {
+      var m = file.name.match(/\b(20\d{2})\b/);
+      if (!m) { reject(new Error('Anno non trovato nel nome file: ' + file.name)); return; }
+      var year = parseInt(m[1]);
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          var yd = { total: 0, controllo: 0, byPrest: {} };
+          wb.SheetNames.forEach(function(sn) {
+            var ws = wb.Sheets[sn];
+            var rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            if (!rows.length) return;
+            var hdr = rows[0].map(function(c) { return String(c || '').trim(); });
+            var pi = hdr.indexOf('Codice Descrizione Prestazione');
+            var ti = hdr.indexOf('Totale Prestazioni Erogate');
+            if (pi < 0 || ti < 0) return;
+            for (var i = 1; i < rows.length; i++) {
+              var row = rows[i]; if (!row) continue;
+              var prest = String(row[pi] || '').trim();
+              var tot = parseInt(row[ti]) || 0;
+              if (!prest || tot <= 0 || /^totale\b/i.test(prest)) continue;
+              var isCtrl = prest.toLowerCase().indexOf('controllo') !== -1;
+              yd.total += tot;
+              if (isCtrl) yd.controllo += tot;
+              if (!yd.byPrest[prest]) yd.byPrest[prest] = { total: 0, isControllo: isCtrl };
+              yd.byPrest[prest].total += tot;
+            }
+          });
+          resolve({ year: year, data: yd });
+        } catch(err) { reject(err); }
+      };
+      reader.onerror = function() { reject(new Error('Errore lettura: ' + file.name)); };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function prjUpdateBadges() {
+    var years = Object.keys(prjUploadedData).map(Number).sort();
+    document.getElementById('prjYearBadges').innerHTML = years.map(function(y) {
+      return '<span style="background:#dbeafe;color:#1e40af;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:4px">' +
+        y + '<span style="cursor:pointer;color:#6b7280;margin-left:3px;font-size:13px;line-height:1" onclick="prjRemoveYear(' + y + ')">×</span></span>';
+    }).join('');
+  }
+
+  function prjRemoveYear(year) {
+    delete prjUploadedData[year];
+    prjUpdateBadges();
+    prjInit();
+  }
+
+  // ── Trend per Tipologia Prestazione ──────────────────────────────────────
+  function prjBuildTrendChart() {
+    if (prjTrendChartInst) { prjTrendChartInst.destroy(); prjTrendChartInst = null; }
+    var histYears = prjAllYears.filter(function(y) { return y < PRJ_FROM_YEAR; });
+    if (!histYears.length) { document.getElementById('prjTrendPanel').hidden = true; return; }
+
+    var nHist = histYears.length;
+    var projYearsT = [];
+    for (var _pt = PRJ_FROM_YEAR; _pt <= PRJ_TO_YEAR; _pt++) projYearsT.push(_pt);
+    var allYearsExt = histYears.concat(projYearsT);
+
+    // 3 category series (no prima visita — folded into altre)
+    var controlloSeries = histYears.map(function(y) { return prjYearMap[y].controllo; });
+    var altreSeries = histYears.map(function(y) {
+      return Math.max(0, prjYearMap[y].total - prjYearMap[y].controllo);
+    });
+
+    // Extend into projected years
+    var controlloExt  = controlloSeries.concat(projYearsT.map(function(y) { return prjProjected[y].controllo; }));
+    // Televisite: null for historical years, projected values from PRJ_FROM_YEAR
+    var televisiteExt = histYears.map(function() { return null; }).concat(projYearsT.map(function(y) { return prjProjected[y].televisite; }));
+    var altreExt      = altreSeries.concat(projYearsT.map(function(y) { return prjProjected[y].altre; }));
+
+    var lYT = histYears[histYears.length - 1];
+    var lHT = prjYearMap[lYT];
+    var ctrlValT  = controlloSeries[controlloSeries.length - 1] || 0;
+    var tvVal2026 = prjProjected[PRJ_FROM_YEAR] ? prjProjected[PRJ_FROM_YEAR].televisite : 0;
+    var altreValT = altreSeries[altreSeries.length - 1] || 0;
+    var totT = lHT.total || 1;
+    function legendLine(color, label, val, note) {
+      return '<span style="display:inline-flex;align-items:center;gap:5px">' +
+        '<span style="display:inline-block;width:18px;height:3px;border-radius:2px;background:' + color + ';flex-shrink:0"></span>' +
+        '<span>' + label + '</span>' +
+        '<strong style="color:var(--ink);font-variant-numeric:tabular-nums">' + prjFmt(val) + '</strong>' +
+        '<span style="color:var(--muted)">(' + note + ')</span>' +
+        '</span>';
+    }
+    document.getElementById('prjTrendLegend').innerHTML = [
+      legendLine('#1baf7a', 'Visite di controllo', ctrlValT,  (ctrlValT  / totT * 100).toFixed(1) + '%'),
+      legendLine('#eda100', 'Televisite',           tvVal2026, 'proiezione 2026'),
+      legendLine('#898781', 'Altre visite',         altreValT, (altreValT / totT * 100).toFixed(1) + '%'),
+    ].join('');
+
+    var sepTrend = {
+      id: 'prjSepTrend',
+      afterDraw: function(chart) {
+        var xScale = chart.scales.x;
+        var labsT = allYearsExt.map(String);
+        var iL = labsT.indexOf(String(PRJ_FROM_YEAR - 1));
+        var iF = labsT.indexOf(String(PRJ_FROM_YEAR));
+        if (iL < 0 || iF < 0) return;
+        var xMid = (xScale.getPixelForValue(iL) + xScale.getPixelForValue(iF)) / 2;
+        var top = chart.chartArea.top; var bot = chart.chartArea.bottom; var c = chart.ctx;
+        c.save();
+        c.setLineDash([4,4]); c.strokeStyle='rgba(137,135,129,0.5)'; c.lineWidth=1.5;
+        c.beginPath(); c.moveTo(xMid, top-18); c.lineTo(xMid, bot); c.stroke();
+        c.setLineDash([]);
+        c.font='600 10px system-ui,-apple-system,sans-serif'; c.fillStyle='#898781';
+        c.textAlign='right'; c.fillText('Storico', xMid-8, top-22);
+        c.textAlign='left'; c.fillText('Proiezione →', xMid+8, top-22);
+        c.restore();
+      }
+    };
+
+    document.getElementById('prjTrendPanel').hidden = false;
+    var ctx = document.getElementById('prjTrendChart').getContext('2d');
+    prjTrendChartInst = new Chart(ctx, {
+      type: 'line',
+      plugins: [sepTrend],
+      data: {
+        labels: allYearsExt.map(String),
+        datasets: [
+          {
+            label: 'Visite di controllo',
+            data: controlloExt,
+            borderColor: '#1baf7a', backgroundColor: 'rgba(27,175,122,0.07)',
+            tension: 0.3, pointRadius: 5, pointHoverRadius: 7,
+            fill: true,
+            segment: {
+              borderDash: function(ctx2) {
+                return ctx2.p0DataIndex >= nHist - 1 ? [5, 4] : undefined;
+              }
+            }
+          },
+          {
+            label: 'Televisite',
+            data: televisiteExt,
+            borderColor: '#eda100', backgroundColor: 'rgba(237,161,0,0.07)',
+            tension: 0.3, pointRadius: 5, pointHoverRadius: 7,
+            fill: false,
+            borderDash: [5, 4]
+          },
+          {
+            label: 'Altre visite',
+            data: altreExt,
+            borderColor: '#898781', backgroundColor: 'rgba(137,135,129,0.07)',
+            tension: 0.3, pointRadius: 5, pointHoverRadius: 7,
+            fill: false,
+            segment: {
+              borderDash: function(ctx2) {
+                return ctx2.p0DataIndex >= nHist - 1 ? [5, 4] : undefined;
+              }
+            }
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, layout: { padding: { top: 32 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(ctx2) {
+                if (ctx2.raw === null || ctx2.raw === undefined) return null;
+                var proj = allYearsExt[ctx2.dataIndex] >= PRJ_FROM_YEAR ? ' (proiezione)' : '';
+                return ' ' + ctx2.dataset.label + ': ' + prjFmt(ctx2.raw) + proj;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 12, family: 'system-ui,-apple-system,sans-serif' }, color: '#898781' } },
+          y: { grid: { color: '#e1e0d9' }, border: { display: false },
+               ticks: { font: { size: 11, family: 'system-ui,-apple-system,sans-serif' }, color: '#898781', callback: function(v) { return prjFmt(v); } } }
+        }
+      }
+    });
+  }
+
+  // ── Capacity Release ──────────────────────────────────────────────────────
+  function prjBuildCapacityChart() {
+    if (prjCapChartInst) { prjCapChartInst.destroy(); prjCapChartInst = null; }
+
+    var labels = prjAllYears.map(String);
+    var blueStripe = prjStripePattern('rgba(42,120,214,0.90)', 'rgba(42,120,214,0.14)');
+
+    var inPersonData = prjAllYears.map(function(y) {
+      if (y < PRJ_FROM_YEAR) return prjYearMap[y].total;
+      return Math.max(0, prjProjected[y].total - prjProjected[y].televisite);
+    });
+    var tvData = prjAllYears.map(function(y) {
+      return y >= PRJ_FROM_YEAR ? prjProjected[y].televisite : 0;
+    });
+
+    // Populate capacity legend using projected PRJ_TO_YEAR split
+    (function() {
+      var y2 = PRJ_TO_YEAR;
+      var idx2 = prjAllYears.indexOf(y2);
+      var ip = idx2 >= 0 ? inPersonData[idx2] : 0;
+      var tv = idx2 >= 0 ? tvData[idx2] : 0;
+      var tot = ip + tv || 1;
+      function capLegItem(color, label, val, pct) {
+        return '<span style="display:inline-flex;align-items:center;gap:5px">' +
+          '<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + color + ';flex-shrink:0"></span>' +
+          '<span>' + label + '</span>' +
+          '<strong style="color:var(--ink);font-variant-numeric:tabular-nums">' + prjFmt(val) + '</strong>' +
+          '<span style="color:var(--muted)">(' + pct + '% proiezione ' + y2 + ')</span>' +
+          '</span>';
+      }
+      document.getElementById('prjCapLegend').innerHTML = [
+        capLegItem('#2a78d6', 'Visite fisiche',    ip, (ip / tot * 100).toFixed(1)),
+        capLegItem('#eda100', 'Slot liberati (TV)', tv, (tv / tot * 100).toFixed(1)),
+      ].join('');
+    }());
+
+    var sepCap = {
+      id: 'prjSepCap',
+      afterDraw: function(chart) {
+        var xScale = chart.scales.x;
+        var iL = labels.indexOf(String(PRJ_FROM_YEAR - 1));
+        var iF = labels.indexOf(String(PRJ_FROM_YEAR));
+        if (iL < 0 || iF < 0) return;
+        var xMid = (xScale.getPixelForValue(iL) + xScale.getPixelForValue(iF)) / 2;
+        var top = chart.chartArea.top; var bot = chart.chartArea.bottom; var c = chart.ctx;
+        c.save();
+        c.setLineDash([4,4]); c.strokeStyle='rgba(137,135,129,0.5)'; c.lineWidth=1.5;
+        c.beginPath(); c.moveTo(xMid, top-18); c.lineTo(xMid, bot); c.stroke();
+        c.setLineDash([]);
+        c.font='600 10px system-ui,-apple-system,sans-serif'; c.fillStyle='#898781';
+        c.textAlign='right'; c.fillText('Storico', xMid-8, top-22);
+        c.textAlign='left'; c.fillText('Proiezione →', xMid+8, top-22);
+        c.restore();
+      }
+    };
+
+    document.getElementById('prjCapPanel').hidden = false;
+    var ctx = document.getElementById('prjCapChart').getContext('2d');
+    prjCapChartInst = new Chart(ctx, {
+      type: 'bar',
+      plugins: [sepCap],
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Visite fisiche',
+            data: inPersonData,
+            backgroundColor: function(ctx2) {
+              return prjAllYears[ctx2.dataIndex] >= PRJ_FROM_YEAR ? blueStripe : 'rgba(42,120,214,0.85)';
+            },
+            borderColor: '#2a78d6',
+            borderWidth: function(ctx2) { return prjAllYears[ctx2.dataIndex] >= PRJ_FROM_YEAR ? 1.5 : 1; },
+            borderRadius: function(ctx2) { return prjAllYears[ctx2.dataIndex] >= PRJ_FROM_YEAR ? 0 : 6; },
+            borderSkipped: 'bottom',
+            stack: 'visits'
+          },
+          {
+            label: 'Slot TV liberati',
+            data: tvData,
+            backgroundColor: 'rgba(237,161,0,0.85)',
+            borderColor: '#eda100',
+            borderWidth: 1,
+            borderRadius: 6,
+            borderSkipped: 'bottom',
+            stack: 'visits'
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, layout: { padding: { top: 32 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(ctx2) {
+                if (!ctx2.raw) return null;
+                var proj = prjAllYears[ctx2.dataIndex] >= PRJ_FROM_YEAR ? ' (proiezione)' : '';
+                return ' ' + ctx2.dataset.label + ': ' + prjFmt(ctx2.raw) + proj;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { stacked: true, grid: { display: false }, ticks: { font: { size: 12, family: 'system-ui,-apple-system,sans-serif' }, color: '#898781' } },
+          y: { stacked: true, grid: { color: '#e1e0d9' }, border: { display: false },
+               ticks: { font: { size: 11, family: 'system-ui,-apple-system,sans-serif' }, color: '#898781', callback: function(v) { return prjFmt(v); } } }
+        }
+      }
+    });
+  }
+
+  // ── File input handler ─────────────────────────────────────────────────────
+  document.getElementById('prjFileInput').addEventListener('change', function(e) {
+    var files = Array.from(e.target.files || []);
+    var el = e.target;
+    if (!files.length) return;
+    Promise.all(files.map(prjParseFile)).then(function(results) {
+      results.forEach(function(r) { prjUploadedData[r.year] = r.data; });
+      prjUpdateBadges();
+      prjInit();
+      el.value = '';
+    }).catch(function(err) {
+      alert('Errore nel parsing: ' + (err && err.message ? err.message : String(err)));
+      el.value = '';
+    });
+  });
+  </script>
+</body>
+</html>
