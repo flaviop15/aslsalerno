@@ -26,7 +26,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Use the venv directly; no need to prefix commands with `uv run`.
 ENV PATH="/app/.venv/bin:$PATH"
 
+RUN chmod +x docker-entrypoint.sh
+
 # App Runner sends traffic to port 8080 by default.
 EXPOSE 8080
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn src.api:app --host 0.0.0.0 --port 8080"]
+CMD ["./docker-entrypoint.sh"]

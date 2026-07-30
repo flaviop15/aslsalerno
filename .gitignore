@@ -1,0 +1,29 @@
+# ---- Credenziali ----
+# Il .env contiene client_id/secret SORESA e la stringa di connessione al DB.
+.env
+.env.local
+# Gli environment Postman e le curl di comodo hanno le credenziali in chiaro.
+# La collection (SORESA_Televisita.postman_collection.json) usa solo {{variabili}}
+# ed è invece utile averla versionata.
+postman/*.postman_environment.json
+postman/curl_prod.txt
+
+# ---- Dati sanitari reali ----
+# Risposte dell'API e loro derivati: contengono nome, cognome, codice fiscale,
+# data di nascita, telefono, indirizzo e diagnosi di persone reali.
+# Non devono finire nel repository.
+patients/
+orders_prod_*.json
+patient_probe.json
+postman/out_*.json
+orders_api.csv
+orders_db.csv
+orders_prod.csv
+
+# ---- Artefatti Python ----
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/

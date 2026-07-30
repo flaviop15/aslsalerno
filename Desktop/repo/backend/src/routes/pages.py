@@ -19,11 +19,6 @@ def index(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request, "index.html")
 
 
-@router.get("/upload", response_class=HTMLResponse)
-def upload_page(request: Request, user: str = Depends(require_page_login)) -> HTMLResponse:
-    return templates.TemplateResponse(request, "upload.html", {"user": user})
-
-
 @router.get("/navigation", response_class=HTMLResponse)
 def navigation_page(request: Request, user: str = Depends(require_page_login)) -> HTMLResponse:
     is_admin = get_user_role(user) == "admin"

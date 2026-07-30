@@ -1,0 +1,29 @@
+# Hook eseguiti prima di ogni commit: make pre-commit-install per attivarli.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+
+  # Le credenziali SORESA di produzione sono in chiaro in file di appoggio
+  # esclusi dal .gitignore: questo è la rete di sicurezza se qualcuno li sposta
+  # o li incolla altrove.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.0
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.9.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^Desktop/repo/backend/(src/ingestion|tests)/
+      - id: ruff-format
+        files: ^Desktop/repo/backend/(src/ingestion|tests)/

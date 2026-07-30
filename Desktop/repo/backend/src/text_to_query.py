@@ -10,8 +10,8 @@ from src.utils.db import connect, dict_row
 
 TABLE_NAME = "appointments"
 
-# Columns of the appointments table (the import schema plus the computed
-# no-show rate). These mirror data/generate_import_xlsx.py + upload processing.
+# Columns of the appointments table (a subset: the fields worth querying in
+# natural language, plus the computed no-show rate). Populated by src/ingestion.
 COLUMN_DESCRIPTIONS: dict[str, str] = {
     "id": "Identificativo univoco dell'appuntamento (intero).",
     "patientFirstName": "Nome del paziente (testo), es. 'Mario'.",
@@ -27,9 +27,24 @@ COLUMN_DESCRIPTIONS: dict[str, str] = {
         "Data e ora dell'appuntamento, testo in formato ISO "
         "'YYYY-MM-DDTHH:MM:SS', es. '2026-06-08T09:30:00'."
     ),
+    "comuneResidenza": (
+        "Comune di residenza del paziente (testo, maiuscolo), es. 'EBOLI', "
+        "'NOCERA INFERIORE', 'BATTIPAGLIA'."
+    ),
+    "indirizzoResidenza": (
+        "Indirizzo di residenza del paziente seguito dal comune (testo, "
+        "maiuscolo), es. 'VIA ANA DE MENDOZA 5 EBOLI'. Per cercare una via usa "
+        "ILIKE con i caratteri jolly; per filtrare per comune usa "
+        "comuneResidenza, che è più affidabile."
+    ),
+    "attendingDoctor": (
+        "Medico di base dell'assistito, 'COGNOME NOME' (testo, maiuscolo), "
+        "es. 'NOTARO DEBORAH'."
+    ),
     "executionUnit": (
         "Sede/unità di erogazione in telemedicina (testo), es. "
-        "'TELEMEDICINA SALERNO', 'TELEMEDICINA NOCERA', 'TELEMEDICINA BATTIPAGLIA'."
+        "'TELEMEDICINA - P.O. EBOLI - CARDIOLOGIA', "
+        "'TELEMEDICINA - PNEUMOLOGIA DS61 SCAFATI'."
     ),
     "productDescription": (
         "Descrizione della prestazione/visita prenotata (testo), es. "
@@ -275,7 +290,7 @@ def run_query(sql: str) -> list[dict[str, Any]]:
                 return cur.fetchall()
     except psycopg.errors.UndefinedTable as exc:
         raise FileNotFoundError(
-            "Appointments table not found; upload a file first."
+            "Appointments table not found; wait for the SORESA sync to run."
         ) from exc
 
 

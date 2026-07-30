@@ -8,7 +8,6 @@ from src.routes.mfa import router as mfa_router
 from src.routes.pages import router as pages_router
 from src.routes.proxy import router as proxy_router
 from src.routes.stored import router as stored_router
-from src.routes.upload import router as upload_router
 
 __all__ = [
     "admin_router",
@@ -19,5 +18,4 @@ __all__ = [
     "pages_router",
     "proxy_router",
     "stored_router",
-    "upload_router",
 ]

@@ -29,6 +29,7 @@ SCHEMA: dict[str, str] = {
     "patientSex": "TEXT",
     "patientBirthDate": "TEXT",
     "comuneResidenza": "TEXT",
+    "indirizzoResidenza": "TEXT",
     "scheduledDate": "TEXT",
     "executionUnit": "TEXT",
     "productDescription": "TEXT",

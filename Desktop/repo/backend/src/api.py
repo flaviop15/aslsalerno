@@ -15,7 +15,6 @@ from src.routes import (
     pages_router,
     proxy_router,
     stored_router,
-    upload_router,
 )
 from src.utils.database import migrate_appointments_table, seed_users
 from src.utils.session import NotAuthenticatedError
@@ -49,7 +48,6 @@ app.include_router(pages_router)
 app.include_router(auth_router)
 app.include_router(mfa_router)
 app.include_router(admin_router)
-app.include_router(upload_router)
 app.include_router(appointments_router)
 app.include_router(stored_router)
 app.include_router(ai_router)

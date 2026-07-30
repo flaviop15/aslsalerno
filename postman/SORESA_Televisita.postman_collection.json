@@ -1,0 +1,82 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-0000-4000-8000-soresatelemed1",
+    "name": "SORESA - Televisita (Recupero Prenotazioni)",
+    "description": "Recupero prenotazioni in regime di Telemedicina (ASL Salerno).\n\nFlusso a 2 richieste:\n1) OAuth2 Get Token  -> ottiene il Bearer token e lo salva nella variabile {{access_token}}.\n2) GET orders        -> usa {{access_token}} + (in prod) l'header {{apikey}}.\n\nSeleziona un Environment (SORESA - prod oppure SORESA - collaudo) prima di inviare.\nCompila client_id, client_secret e (per prod) apikey nell'Environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. OAuth2 - Get Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data && data.access_token) {",
+              "    pm.environment.set('access_token', data.access_token);",
+              "    console.log('access_token salvato (scade tra ' + data.expires_in + 's)');",
+              "}",
+              "pm.test('Token ottenuto (HTTP 200)', function () {",
+              "    pm.expect(pm.response.code).to.eql(200);",
+              "    pm.expect(data.access_token, 'access_token presente').to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "grant_type", "value": "client_credentials", "type": "text" },
+            { "key": "scope", "value": "openid", "type": "text" },
+            { "key": "client_id", "value": "{{client_id}}", "type": "text" },
+            { "key": "client_secret", "value": "{{client_secret}}", "type": "text" }
+          ]
+        },
+        "url": {
+          "raw": "{{tokenUrl}}",
+          "host": [ "{{tokenUrl}}" ]
+        },
+        "description": "Grant type: client_credentials. Restituisce access_token (Bearer, ~5 min) salvato in {{access_token}} dal test script."
+      }
+    },
+    {
+      "name": "2. GET orders (Telemedicina)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{access_token}}", "type": "text" },
+          { "key": "apikey", "value": "{{apikey}}", "type": "text", "description": "Richiesto dal gateway Kong in produzione. In collaudo lascia vuoto/disabilita." },
+          { "key": "X-apigw-route-env", "value": "{{routeEnv}}", "type": "text" },
+          { "key": "X-apigw-route-app", "value": "{{routeApp}}", "type": "text" },
+          { "key": "Accept", "value": "application/json", "type": "text" }
+        ],
+        "url": {
+          "raw": "{{apiBase}}/api/v3/system-apis/orders?supplyModeIds={{supplyModeIds}}&fromScheduledDate={{date}}&toScheduledDate={{date}}&bookingStatusMask={{statusMask}}&worklistTypeId={{worklistTypeId}}&view={{view}}",
+          "host": [ "{{apiBase}}" ],
+          "path": [ "api", "v3", "system-apis", "orders" ],
+          "query": [
+            { "key": "supplyModeIds", "value": "{{supplyModeIds}}", "description": "TM (prod) / 51 (collaudo)" },
+            { "key": "fromScheduledDate", "value": "{{date}}", "description": "YYYY-MM-DD (deve essere = toScheduledDate)" },
+            { "key": "toScheduledDate", "value": "{{date}}", "description": "YYYY-MM-DD (deve essere = fromScheduledDate)" },
+            { "key": "bookingStatusMask", "value": "{{statusMask}}", "description": "bitmask: 1=Prenotato 2=Cancellato 4=Sospeso 8=Erogato 16=NonErogato 32=Spostato" },
+            { "key": "worklistTypeId", "value": "{{worklistTypeId}}", "description": "Farmacia/Medico/Recall (es. 2=Medico)" },
+            { "key": "view", "value": "{{view}}", "description": "normal | ultraverbose" }
+          ]
+        },
+        "description": "Recupero prenotazioni Telemedicina per un singolo giorno. Esegui prima la richiesta 1 per popolare {{access_token}}."
+      }
+    }
+  ],
+  "variable": [
+    { "key": "routeApp", "value": "nghcupapi" }
+  ]
+}
