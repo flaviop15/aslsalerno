@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -35,9 +36,15 @@ def _redirect_to_login(request: Request, exc: NotAuthenticatedError) -> Redirect
     """Send unauthenticated visitors of protected pages to the login screen."""
     return RedirectResponse(url="/", status_code=303)
 
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("CORS_ALLOW_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )

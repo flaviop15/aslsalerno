@@ -1,6 +1,7 @@
-"""PostgreSQL persistence for uploaded appointments."""
+"""PostgreSQL persistence for the appointments synced from SORESA."""
 
 import json
+import os
 from datetime import date, datetime, timedelta, timezone
 
 import bcrypt
@@ -420,9 +421,11 @@ def read_appointments(past_only: bool = False, upcoming_only: bool = False) -> l
 
 USERS_TABLE = "users"
 
-_ADMIN_EMAIL = "admin@aslsalerno.it"
-_ADMIN_PASSWORD = "Admin2024!"
-_ADMIN_NAME = "Amministratore"
+# Utenza amministrativa iniziale. La password NON ha un valore di default: se
+# ADMIN_PASSWORD non è configurata il seeding viene saltato, perché una password
+# scritta nel codice è una password nota a chiunque legga il repository.
+_ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@aslsalerno.it")
+_ADMIN_NAME = os.environ.get("ADMIN_NAME", "Amministratore")
 
 
 import logging as _logging
@@ -450,7 +453,16 @@ def seed_users() -> None:
             conn.execute(
                 f"ALTER TABLE {USERS_TABLE} ADD COLUMN IF NOT EXISTS totp_secret TEXT"
             )
-            hashed = bcrypt.hashpw(_ADMIN_PASSWORD.encode(), bcrypt.gensalt()).decode()
+
+            password = os.environ.get("ADMIN_PASSWORD")
+            if not password:
+                _log.warning(
+                    "ADMIN_PASSWORD non configurata: l'utenza amministrativa non "
+                    "viene creata. Impostarla e riavviare per abilitare l'accesso."
+                )
+                return
+
+            hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
             conn.execute(
                 f"""
                 INSERT INTO {USERS_TABLE} (email, password_hash, full_name, role)

@@ -1,10 +1,14 @@
 """Reverse-proxy for the external Agenas dashboard (HTTP → HTTPS bridge)."""
 
+import os
+
 import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
-UPSTREAM = "http://52.57.145.183:8080"
+# Indirizzo della dashboard Agenas. Ha un default perché non è un segreto e
+# toglierlo romperebbe il proxy negli ambienti che non lo configurano.
+UPSTREAM = os.environ.get("AGENAS_UPSTREAM_URL", "http://52.57.145.183:8080")
 
 router = APIRouter(tags=["proxy"])
 
